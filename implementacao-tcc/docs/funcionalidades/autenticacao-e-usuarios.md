@@ -38,7 +38,7 @@ Rotas `/perfil/` (`profile`), `/perfil/nome/` (`profile_name`) e `/perfil/senha/
 | Desativar e reativar | `/usuarios/<pk>/desativar/`, `/reativar/` | `USUARIO.ALTERAR_SITUACAO` | `User.deactivate`, `User.reactivate` |
 
 - A busca compara trecho do nome, do e-mail ou do nome de usuário, sem caixa, e filtra por situação (`ativos`, `inativos`). Lista paginada de 5 em 5 (`ui.pagination.PAGE_SIZE`).
-- O cadastro cria o usuário sem senha utilizável e grava no outbox o e-mail `LINK_SENHA`. Ninguém define a senha de outra pessoa.
+- O cadastro cria o usuário sem senha utilizável e grava no outbox o e-mail `LINK_SENHA`. No cadastro pela tela, quem cadastra pode informar uma senha provisória (com confirmação e os mesmos validadores de senha): o usuário já entra com ela, nenhum link é enviado e a troca fica a critério dele, pelo perfil. A auditoria registra só que houve senha provisória, nunca a senha.
 - A troca de perfil gera a notificação `PERFIL_ALTERADO` ao usuário, mesmo inativo.
 - Não existe exclusão de usuário pela interface. O comando `delete_users` existe para o ambiente de desenvolvimento.
 

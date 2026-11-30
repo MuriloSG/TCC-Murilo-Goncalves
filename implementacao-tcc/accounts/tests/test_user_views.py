@@ -76,11 +76,33 @@ class CreateTests(UserViewsTestCase):
         with self.case('cadastro com nome de usuário'):
             self.post(username='  Aldo   Gomes  ')
             self.assertEqual(User.objects.get(email='joana@ifnmg.edu.br').username, 'Aldo Gomes')
-        with self.case('formulário sem senha nem superadmin'):
+        with self.case('formulário com senha provisória opcional e sem superadmin'):
             response = self.client.get('/usuarios/novo/')
-            self.assertEqual(set(response.context['form'].fields), {'name', 'email', 'username', 'role'})
-            self.assertNotContains(response, 'type="password"')
+            self.assertEqual(
+                set(response.context['form'].fields), {'name', 'email', 'username', 'role', 'password1', 'password2'},
+            )
+            self.assertContains(response, 'Senha provisória')
             self.assertNotContains(response, 'superadmin')
+
+    def test_creates_with_provisional_password_without_the_link(self):
+        with self.case('senhas diferentes ou fracas'):
+            for password1, password2, field in [
+                ('Senha-forte-123', 'Outra-senha-456', 'password2'),
+                ('Senha-forte-123', '', 'password2'),
+                ('123', '123', 'password1'),
+            ]:
+                with self.subTest(password1=password1, password2=password2):
+                    response = self.post(password1=password1, password2=password2)
+                    self.assertIn(field, response.context['form'].errors)
+                    self.assertFalse(User.objects.filter(email='joana@ifnmg.edu.br').exists())
+        with self.case('senha provisória válida'):
+            response = self.post(password1='Senha-forte-123', password2='Senha-forte-123')
+            self.assertRedirects(response, '/usuarios/')
+            user = User.objects.get(email='joana@ifnmg.edu.br')
+            self.assertTrue(user.check_password('Senha-forte-123'))
+            self.assertFalse(OutboxEntry.objects.filter(reference=str(user.pk)).exists())
+            self.assertContains(response, 'Usuário joana@ifnmg.edu.br cadastrado com a senha provisória informada.')
+            self.assertTrue(Client().login(email='joana@ifnmg.edu.br', password='Senha-forte-123'))
 
     def test_refusals_appear_on_the_form(self):
         with self.case('dados inválidos'):
@@ -134,7 +156,7 @@ class CreateSendTests(TransactionTestCase):
         return self.client.post('/usuarios/novo/', data, follow=True)
 
     def test_creates_user_and_registers_the_password_link(self):
-        response = self.post(is_superadmin='on', password='Senha-forte-123', password1='Senha-forte-123')
+        response = self.post(is_superadmin='on', password='Senha-forte-123')
         self.assertRedirects(response, '/usuarios/')
         user = User.objects.get(email='joana@ifnmg.edu.br')
         self.assertEqual(user.name, 'Joana Lima')

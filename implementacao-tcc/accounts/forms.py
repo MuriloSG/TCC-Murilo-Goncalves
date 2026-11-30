@@ -3,7 +3,7 @@ from django import forms
 from django.contrib.auth import password_validation
 
 from accounts.emails import PASSWORD_RESET
-from accounts.models import Permission, Role, validate_institutional_email
+from accounts.models import Permission, Role, User, validate_institutional_email
 from accounts.permissions import SUPERADMIN_RESERVED_PERMISSIONS
 from accounts.utils import typed_email
 from audit import catalog
@@ -111,6 +111,19 @@ class UserCreateForm(forms.Form):
     email = email_field()
     username = username_field()
     role = role_choice_field()
+    password1 = forms.CharField(
+        label='Senha provisória',
+        strip=False,
+        required=False,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+        help_text='Opcional. Em branco, o usuário recebe por e-mail o link para definir a senha.',
+    )
+    password2 = forms.CharField(
+        label='Confirme a senha provisória',
+        strip=False,
+        required=False,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
 
     def __init__(self, *args, executor, **kwargs):
         super().__init__(*args, **kwargs)
@@ -122,6 +135,23 @@ class UserCreateForm(forms.Form):
 
     def clean_role(self):
         return clean_single_role(self)
+
+    def clean(self):
+        """Senha provisória opcional: só vale com a confirmação igual e passando pelos validadores do Django."""
+        cleaned_data = super().clean()
+        password1 = cleaned_data.get('password1')
+        password2 = cleaned_data.get('password2')
+        if not (password1 or password2):
+            return cleaned_data
+        if password1 != password2:
+            self.add_error('password2', PASSWORD_MISMATCH_MESSAGE)
+            return cleaned_data
+        candidate = User(email=cleaned_data.get('email') or '', name=cleaned_data.get('name') or '')
+        try:
+            password_validation.validate_password(password1, candidate)
+        except forms.ValidationError as error:
+            self.add_error('password1', error)
+        return cleaned_data
 
 
 class UserUpdateForm(forms.Form):

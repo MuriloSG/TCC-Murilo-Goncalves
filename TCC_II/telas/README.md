@@ -308,7 +308,7 @@ Usuários cadastrados, com o perfil e a situação, e acesso às importações e
 ### Cadastrar usuário (`usuario-novo.png`)
 **Rota:** `/usuarios/novo/` · **Acesso:** quem gerencia usuários
 
-Cadastro individual com nome, e-mail, nome de usuário e perfil. O usuário recebe por e-mail o link para definir a senha.
+Cadastro individual com nome, e-mail, nome de usuário e perfil, e uma senha provisória opcional. Sem a senha provisória, o usuário recebe por e-mail o link para definir a senha.
 
 ![Cadastrar usuário](imgs/usuario-novo.png)
 

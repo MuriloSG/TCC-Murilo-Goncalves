@@ -251,8 +251,8 @@ class UserManager(BaseUserManager.from_queryset(UserQuerySet)):
     def normalize_email(cls, email):
         return (email or '').strip().lower()
 
-    def register(self, email, name, role, username=None, executor=None):
-        """Cadastra sem senha e enfileira o link no outbox na mesma transação.
+    def register(self, email, name, role, username=None, executor=None, password=None):
+        """Cadastra e, sem senha provisória, enfileira o link para definir a senha no outbox na mesma transação.
 
         Com nome de usuário, garante o docente de mesmo nome, para que ele já possa ser escolhido nas aulas.
         """
@@ -270,23 +270,30 @@ class UserManager(BaseUserManager.from_queryset(UserQuerySet)):
             is_active=True,
             is_superadmin=False,
         )
-        user.set_unusable_password()
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unusable_password()
         user.full_clean()
+        new_values = {
+            'email': user.email,
+            'name': user.name,
+            'username': user.username,
+            'role': role.code,
+        }
+        if password:
+            new_values['initial_access'] = 'Senha provisória definida no cadastro'
         with transaction.atomic(using=self.db):
             user.save(using=self.db)
             UserRole.objects.using(self.db).create(user=user, role=role)
-            OutboxEntry.objects.using(self.db).enqueue(PASSWORD_LINK, user.pk)
+            if not password:
+                OutboxEntry.objects.using(self.db).enqueue(PASSWORD_LINK, user.pk)
             teacher = register_teacher(user.username)
             AuditLog.objects.record(
                 catalog.CREATE,
                 catalog.USER,
                 resource_id=user.pk,
-                new_values={
-                    'email': user.email,
-                    'name': user.name,
-                    'username': user.username,
-                    'role': role.code,
-                },
+                new_values=new_values,
                 metadata=teacher,
             )
         return user

@@ -228,8 +228,11 @@ class UserCreateView(OperationFormView):
     def perform(self, data):
         user = User.objects.register(
             email=data['email'], name=data['name'], role=data['role'], username=data['username'],
-            executor=self.request.user,
+            executor=self.request.user, password=data['password1'] or None,
         )
+        if user.has_usable_password():
+            messages.success(self.request, f'Usuário {user.email} cadastrado com a senha provisória informada.')
+            return
         messages.success(
             self.request,
             f'Usuário {user.email} cadastrado. O link para definir a senha será enviado para {user.email}.',

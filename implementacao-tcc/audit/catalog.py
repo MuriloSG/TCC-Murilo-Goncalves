@@ -110,6 +110,7 @@ FIELD_LABELS = {
     'description': 'Descrição',
     'permissions': 'Permissões',
     'superadmin': 'Superadmin',
+    'initial_access': 'Acesso inicial',
     'arquivo': 'Arquivo',
     'linhas': 'Linhas',
     'situacao': 'Situação',

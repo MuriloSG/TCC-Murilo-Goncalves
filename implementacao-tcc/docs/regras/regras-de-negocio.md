@@ -10,7 +10,7 @@ Convenção geral: as regras ficam nas operações dos models e managers, que la
 |---|---|
 | O login é pelo e-mail. O e-mail é único sem diferenciar a caixa e é gravado em minúsculas | `User`, `UserManager.normalize_email`, `user_email_unique_ci` |
 | Usuário cadastrado pela tela ou por importação precisa de e-mail `@ifnmg.edu.br`. A edição e o `create_superadmin` não exigem o domínio | `validate_institutional_email`, `UserCreateForm.clean_email`, `UserImport.create` |
-| O usuário nasce sem senha utilizável e recebe o link para defini-la. Ninguém define a senha de outra pessoa | `UserManager.register` |
+| O usuário nasce sem senha utilizável e recebe o link para defini-la, a não ser que quem cadastra pela tela informe uma senha provisória; nesse caso ele já entra com ela e nenhum link é enviado | `UserManager.register` |
 | Cada usuário tem no máximo um perfil. O cadastro pela tela e pela importação exige um; o superadmin criado por comando fica sem perfil | `UserRole`, restrição `user_role_one_per_user`, `UserManager.register`, `UserManager.create_superadmin` |
 | O nome de usuário (`username`) é opcional, gravado como informado (espaços internos reduzidos) e único sem diferenciar a caixa. Não é credencial | `User.clean`, `normalize_username`, `user_username_unique_ci` |
 | Usuário inativo não entra (resposta igual à de senha errada), não redefine senha por link antigo e não tem permissão nenhuma | `AccountAdapter.authenticate`, `PasswordResetTokenGenerator`, `User.has_perm` |

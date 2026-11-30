@@ -6,7 +6,7 @@ Implementação: apps `outbox` (fila e worker) e `system_settings` (configuraç�
 
 | E-mail | Quando | Caminho |
 |---|---|---|
-| Link para definir a senha (`LINK_SENHA`) | Cadastro de usuário pela tela, pela importação de usuários ou pela aba de usuários do ensalamento | Outbox, enviado pelo `worker` |
+| Link para definir a senha (`LINK_SENHA`) | Cadastro de usuário pela tela sem senha provisória, pela importação de usuários ou pela aba de usuários do ensalamento | Outbox, enviado pelo `worker` |
 | Link de recuperação de senha (`REDEFINIR_SENHA`) | "Esqueci minha senha" | Outbox, enviado pelo `worker`; o link é gerado no envio |
 
 As notificações do sistema não geram e-mail.

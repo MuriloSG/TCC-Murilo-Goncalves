@@ -28,7 +28,7 @@ Não é preciso armazenamento de arquivos: o sistema não grava mídia.
 
 ## Requisitos dos e-mails
 
-O sistema envia dois e-mails: o link para definir a senha de um usuário novo e o link de recuperação de senha. Sem eles, um usuário cadastrado não consegue entrar.
+O sistema envia dois e-mails: o link para definir a senha de um usuário novo e o link de recuperação de senha. Sem eles, um usuário cadastrado sem senha provisória não consegue entrar.
 
 | # | Requisito | Onde |
 |---|---|---|

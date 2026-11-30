@@ -13,6 +13,7 @@ from accounts.tests.roles import management_role, requester_role
 from audit import catalog
 from audit.models import AuditLog
 from config.testing import IsolatedCasesMixin
+from outbox.models import OutboxEntry
 from schedule.models import Teacher
 
 
@@ -186,16 +187,21 @@ class RegisterTests(IsolatedCasesMixin, TestCase):
             user = User.objects.register(email=' Maria@IFNMG.edu.br ', name='  Maria  ', role=self.teacher)
             self.assertEqual(User.objects.get(pk=user.pk).email, 'maria@ifnmg.edu.br')
             self.assertEqual(User.objects.get(pk=user.pk).name, 'Maria')
-        with self.case('não aceita superadmin nem senha'):
+        with self.case('não aceita superadmin'):
             with self.assertRaises(TypeError):
                 User.objects.register(
                     email='maria@ifnmg.edu.br', name='Maria', role=self.teacher, is_superadmin=True,
                 )
-            with self.assertRaises(TypeError):
-                User.objects.register(
-                    email='maria@ifnmg.edu.br', name='Maria', role=self.teacher, password='Senha-forte-123',
-                )
             self.assertFalse(User.objects.exists())
+        with self.case('senha provisória dispensa o link e não vai para a auditoria'):
+            user = User.objects.register(
+                email='maria@ifnmg.edu.br', name='Maria', role=self.teacher, password='Senha-forte-123',
+            )
+            self.assertTrue(User.objects.get(pk=user.pk).check_password('Senha-forte-123'))
+            self.assertFalse(OutboxEntry.objects.exists())
+            log = AuditLog.objects.get(resource_id=str(user.pk), action=catalog.CREATE)
+            self.assertEqual(log.new_values['initial_access'], 'Senha provisória definida no cadastro')
+            self.assertNotIn('Senha-forte-123', str(log.new_values))
 
     def test_register_with_username_ensures_the_teacher(self):
         with self.case('cria o docente e registra o vínculo'):

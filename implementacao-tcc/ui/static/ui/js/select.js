@@ -280,12 +280,6 @@
   };
 
   State.prototype.choose = function (value) {
-    if (!this.multiple) {
-      this.native.value = value;
-      this.announce();
-      this.close(true);
-      return;
-    }
     var option = Array.prototype.find.call(this.native.options, function (candidate) {
       return candidate.value === value;
     });
@@ -294,6 +288,12 @@
         return candidate.valor === value;
       }).rotulo, value);
       this.native.add(option);
+    }
+    if (!this.multiple) {
+      this.native.value = value;
+      this.announce();
+      this.close(true);
+      return;
     }
     option.selected = !option.selected;
     this.announce();

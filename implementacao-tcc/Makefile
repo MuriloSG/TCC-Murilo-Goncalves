@@ -5,7 +5,7 @@ MANAGE = $(COMPOSE) run --rm web python manage.py
 
 LOCAL_IP = $(shell ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || hostname -I 2>/dev/null | awk '{print $$1}')
 
-.PHONY: help up dev-network down logs migrate makemigrations test shell manage css npm psql reset-db mark-local-db clear-data delete-users set-passwords er-diagram er-images space-template
+.PHONY: help up dev-network down logs migrate makemigrations test coverage shell manage css npm psql reset-db mark-local-db clear-data delete-users set-passwords er-diagram er-images space-template
 
 help: ## Lista os comandos disponíveis
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,6 +37,9 @@ makemigrations: ## Gera migrations a partir das alterações nos models
 
 test: ## Executa a suíte de testes
 	$(MANAGE) test
+
+coverage: ## Executa a suíte de testes medindo a cobertura de comandos e desvios
+	$(COMPOSE) run --rm web sh -c "pip install -q --disable-pip-version-check --no-warn-script-location coverage && python -m coverage run --branch --source=. --omit='*/migrations/*,*/tests/*,manage.py' manage.py test && python -m coverage report"
 
 shell: ## Abre o shell do Django
 	$(MANAGE) shell

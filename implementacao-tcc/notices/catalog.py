@@ -11,6 +11,7 @@ BOOKING_SUGGESTED = 'AGENDA_ALTERNATIVA'
 SUGGESTION_ACCEPTED = 'AGENDA_ALTERNATIVA_ACEITA'
 SUGGESTION_DECLINED = 'AGENDA_ALTERNATIVA_RECUSADA'
 BOOKING_CANCELLED = 'AGENDA_CANCELADA'
+BOOKING_WITHDRAWN = 'AGENDA_DESISTENCIA'
 
 TYPES = {
     INFORMATION: {
@@ -88,6 +89,13 @@ TYPES = {
         'description': 'Um agendamento aprovado foi cancelado',
         'icon': 'calendar-x',
         'tone': 'warning',
+        'manual': False,
+    },
+    BOOKING_WITHDRAWN: {
+        'label': 'Solicitação cancelada',
+        'description': 'O solicitante desistiu de uma solicitação ainda em aberto',
+        'icon': 'calendar-x',
+        'tone': 'info',
         'manual': False,
     },
 }

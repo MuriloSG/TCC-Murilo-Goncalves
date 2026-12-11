@@ -17,6 +17,7 @@ from notices.models import MESSAGE_MAX_LENGTH, Notification
 AGENDA_TYPES = [
     catalog.BOOKING_REQUESTED, catalog.BOOKING_APPROVED, catalog.BOOKING_REJECTED,
     catalog.BOOKING_SUGGESTED, catalog.SUGGESTION_ACCEPTED, catalog.SUGGESTION_DECLINED, catalog.BOOKING_CANCELLED,
+    catalog.BOOKING_WITHDRAWN,
 ]
 
 
@@ -227,6 +228,24 @@ class CancelTests(NotificationTestCase):
                 'Veja o motivo na solicitação.',
             )
             self.assertEqual(notification.target_url, reverse('agenda_my_request', args=[self.request.pk]))
+        with self.case('desistência de pedido pendente'):
+            request = submit(self.ana, self.lab, start=time(8, 0), end=time(9, 0))
+            agenda_notifications().delete()
+            request.withdraw(self.ana)
+            self.assertEqual(self.recipients(catalog.BOOKING_WITHDRAWN), {'carla@ifnmg.edu.br', 'davi@ifnmg.edu.br'})
+            notification = agenda_notifications().filter(recipient=self.carla).get()
+            self.assertEqual(notification.title, 'Solicitação cancelada')
+            self.assertEqual(
+                notification.message,
+                f'Ana desistiu da solicitação de Laboratório de Informática 2 em {request.schedule_text()}.',
+            )
+            self.assertEqual(notification.target_url, reverse('agenda_review_detail', args=[request.pk]))
+        with self.case('desistência de alternativa vai a quem sugeriu'):
+            request = submit(self.ana, self.lab, start=time(8, 0), end=time(9, 0))
+            self.suggest(request, self.davi)
+            agenda_notifications().delete()
+            request.withdraw(self.ana)
+            self.assertEqual(self.recipients(catalog.BOOKING_WITHDRAWN), {'davi@ifnmg.edu.br'})
         with self.case('recusado'):
             with self.assertRaises(ValidationError):
                 self.request.cancel(self.bruno)

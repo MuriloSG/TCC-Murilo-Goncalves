@@ -91,6 +91,7 @@ PROTECTED_ROUTES = {
     'agenda_my_request_accept': permissions.BOOKING_REQUEST,
     'agenda_my_request_decline': permissions.BOOKING_REQUEST,
     'agenda_my_request_cancel': permissions.BOOKING_REQUEST,
+    'agenda_my_request_withdraw': permissions.BOOKING_REQUEST,
     'agenda_review_list': permissions.BOOKING_REVIEW,
     'agenda_review_detail': permissions.BOOKING_REVIEW,
     'agenda_review_approve': permissions.BOOKING_REVIEW,

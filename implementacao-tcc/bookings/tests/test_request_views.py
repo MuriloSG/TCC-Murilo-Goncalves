@@ -208,6 +208,36 @@ class AnswerTests(RequestScreenTestCase):
             self.assertEqual(request.status, Status.SUGGESTED)
 
 
+class WithdrawTests(RequestScreenTestCase):
+    def test_only_the_requester_withdraws_an_open_request(self):
+        request = submit(self.ana, self.lab)
+        detail = reverse('agenda_my_request', args=[request.pk])
+        withdraw = reverse('agenda_my_request_withdraw', args=[request.pk])
+        with self.case('outro usuário'):
+            for user in (self.bruno, self.reviewer):
+                self.client.force_login(user)
+                with self.subTest(user=user.email):
+                    self.assertEqual(self.client.post(withdraw).status_code, 404)
+            request.refresh_from_db()
+            self.assertEqual(request.status, Status.PENDING)
+        with self.case('o próprio'):
+            self.client.force_login(self.ana)
+            page = self.client.get(detail)
+            self.assertTrue(page.context['can_withdraw'])
+            self.assertContains(page, 'Cancelar solicitação')
+            self.assertEqual(self.client.get(withdraw).status_code, 200)
+            response = self.client.post(withdraw, {'cancellation_reason': 'Aula remanejada.'})
+            self.assertRedirects(response, detail, fetch_redirect_response=False)
+            request.refresh_from_db()
+            self.assertEqual((request.status, request.cancellation_reason), (Status.WITHDRAWN, 'Aula remanejada.'))
+            page = self.client.get(detail)
+            self.assertFalse(page.context['can_withdraw'])
+            self.assertNotContains(page, 'Cancelar solicitação')
+            self.assertContains(page, 'Desistência')
+            self.assertContains(page, 'Solicitação cancelada pelo solicitante')
+            self.assertContains(page, 'Aula remanejada.')
+
+
 class CancelTests(RequestScreenTestCase):
     def setUp(self):
         super().setUp()

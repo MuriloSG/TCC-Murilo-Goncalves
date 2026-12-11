@@ -99,8 +99,15 @@ class BuildTests(RequestsTestCase):
             self.ask(status=Status.REJECTED, decided=at(date(2026, 10, 2)))
             report = self.build()
             self.assertEqual((report.approved, report.decided), (2, 3))
-            self.assertEqual([(row.label, row.count) for row in report.statuses][-1], ('Cancelada', 1))
+            self.assertEqual([(row.label, row.count) for row in report.statuses][-2], ('Cancelada', 1))
             self.assertEqual(report.weeks[9].detail, '3 solicitações: 1 aprovada, 1 rejeitada e 1 cancelada.')
+        with self.case('desistência não conta como decidida nem aprovada'):
+            self.ask(status=Status.APPROVED, decided=at(date(2026, 10, 2)))
+            self.ask(status=Status.WITHDRAWN)
+            report = self.build()
+            self.assertEqual((report.approved, report.decided), (1, 1))
+            self.assertEqual([(row.label, row.count) for row in report.statuses][-1], ('Desistência', 1))
+            self.assertEqual(report.weeks[9].detail, '2 solicitações: 1 aprovada e 1 com desistência.')
         with self.case('sem decisões'):
             self.ask()
             report = self.build()

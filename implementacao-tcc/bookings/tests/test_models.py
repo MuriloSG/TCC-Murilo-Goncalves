@@ -14,6 +14,8 @@ from django.utils import timezone
 from bookings.models import CANCEL_DEADLINE_MESSAGE, WEEKEND_MESSAGE, Booking, BookingRequest, InvalidTransition, SlotUnavailable, moment
 from bookings.occupancy import find_conflict
 from bookings.tests.base import FRIDAY, REQUESTER, REVIEWER, THURSDAY, frozen_clock, semester_with_lesson, space, submit, user_with
+from audit import catalog as audit_catalog
+from audit.models import AuditLog
 from schedule.models import Allocation
 
 Status = BookingRequest.Status
@@ -476,6 +478,55 @@ class CancelTests(BookingTestCase):
                         request.cancel(self.reviewer)
                     request.refresh_from_db()
                     self.assertEqual(request.status, status)
+
+
+class WithdrawTests(BookingTestCase):
+    def test_requester_withdraws_an_open_request(self):
+        for label, prepare in (('pendente', lambda request: None), ('alternativa sugerida', self.suggest)):
+            with self.case(label):
+                request = submit(self.ana, self.lab)
+                prepare(request)
+                previous = request.status
+                self.assertTrue(request.can_withdraw(self.ana))
+                request.withdraw(self.ana, '  Aula remanejada.  ')
+                self.assertEqual(request.status, Status.WITHDRAWN)
+                self.assertEqual((request.cancelled_by, request.cancellation_reason), (self.ana, 'Aula remanejada.'))
+                self.assertIsNotNone(request.cancelled_at)
+                self.assertFalse(request.can_withdraw(self.ana))
+                self.assertFalse(Booking.objects.exists())
+                log = AuditLog.objects.filter(action=audit_catalog.WITHDRAW, resource_id=request.pk).get()
+                self.assertEqual(log.old_values, {'situacao': previous})
+                self.assertEqual(log.new_values, {'situacao': Status.WITHDRAWN, 'motivo': 'Aula remanejada.'})
+
+    def suggest(self, request):
+        request.suggest(self.reviewer, self.other_lab, THURSDAY, time(10, 0), time(11, 0))
+
+    def test_withdraw_refusals(self):
+        with self.case('outro usuário e quem analisa'):
+            request = submit(self.ana, self.lab)
+            for user in (self.bruno, self.reviewer):
+                with self.subTest(user=user.email):
+                    self.assertFalse(request.can_withdraw(user))
+                    with self.assert_refused():
+                        request.withdraw(user)
+            request.refresh_from_db()
+            self.assertEqual(request.status, Status.PENDING)
+        with self.case('só em aberto'):
+            approved = submit(self.ana, self.lab)
+            approved.approve(self.reviewer)
+            rejected = submit(self.ana, self.lab, start=time(8, 0), end=time(9, 0))
+            rejected.reject(self.reviewer, 'Motivo.')
+            withdrawn = submit(self.ana, self.lab, start=time(10, 0), end=time(11, 0))
+            withdrawn.withdraw(self.ana)
+            for request in (approved, rejected, withdrawn):
+                with self.subTest(status=request.status):
+                    status = request.status
+                    self.assertFalse(request.can_withdraw(self.ana))
+                    with self.assertRaises(InvalidTransition):
+                        request.withdraw(self.ana)
+                    request.refresh_from_db()
+                    self.assertEqual(request.status, status)
+            self.assertTrue(Booking.objects.filter(request=approved).exists())
 
 
 class ConcurrentApprovalTests(TransactionTestCase):

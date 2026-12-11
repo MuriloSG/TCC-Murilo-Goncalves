@@ -21,6 +21,7 @@ O ensalamento não é alterado pela Agenda. São três conceitos em tabelas sepa
 | Minhas solicitações e detalhe | `/agenda/minhas-solicitacoes/`, `/<pk>/` | `AGENDA.SOLICITAR` |
 | Aceitar ou recusar a alternativa | `/agenda/minhas-solicitacoes/<pk>/aceitar/`, `/recusar/` | `AGENDA.SOLICITAR` |
 | Cancelar o próprio agendamento | `/agenda/minhas-solicitacoes/<pk>/cancelar/` | `AGENDA.SOLICITAR` |
+| Cancelar a própria solicitação em aberto (desistência) | `/agenda/minhas-solicitacoes/<pk>/desistir/` | `AGENDA.SOLICITAR` |
 | Solicitações para análise e detalhe | `/agenda/solicitacoes/`, `/<pk>/` | `AGENDA.ANALISAR` |
 | Aprovar, rejeitar, sugerir alternativa, cancelar | `/agenda/solicitacoes/<pk>/aprovar/`, `/rejeitar/`, `/sugerir/`, `/cancelar/` | `AGENDA.ANALISAR` |
 | Cancelar ocorrência de aula | `/agenda/ocorrencias/cancelar/` | `AGENDA.VISUALIZAR` e ser docente da aula ou ter `ENSALAMENTO.CANCELAR_OCORRENCIA` |
@@ -43,6 +44,7 @@ O ensalamento não é alterado pela Agenda. São três conceitos em tabelas sepa
    - sugere alternativa (`suggest`): outro espaço, data (de segunda a sexta) ou horário, disponível no momento, com mensagem opcional. A alternativa não reserva o horário.
 3. **Responder à alternativa** (só quem solicitou): aceitar (`accept_suggestion`) confere a disponibilidade de novo e cria o `Booking` com os dados sugeridos; recusar (`decline_suggestion`) encerra sem agendamento.
 4. **Cancelar** (`cancel`): agendamento aprovado, até 1 hora antes do início, por quem solicitou ou por quem analisa. Motivo opcional. Exclui o `Booking`, o que libera o espaço em todas as leituras de ocupação.
+5. **Desistir** (`withdraw`): só quem solicitou, com a solicitação `PENDENTE` ou `ALTERNATIVA_SUGERIDA`, sem prazo. Motivo opcional, gravado em `cancellation_reason`, com `cancelled_by` e `cancelled_at`. A solicitação vai para `DESISTENCIA` e sai da fila de análise; não há `Booking` a excluir. Fica fora das decididas e das aprovadas nos relatórios.
 
 ```mermaid
 stateDiagram-v2
@@ -55,6 +57,8 @@ stateDiagram-v2
     ALTERNATIVA_SUGERIDA --> ALTERNATIVA_RECUSADA: recusar
     ALTERNATIVA_SUGERIDA --> REJEITADA: rejeitar
     APROVADA --> CANCELADA: cancelar até 1 h antes
+    PENDENTE --> DESISTENCIA: desistir
+    ALTERNATIVA_SUGERIDA --> DESISTENCIA: desistir
 ```
 
 Uma ação que o estado atual não admite é recusada com `InvalidTransition`.
@@ -74,6 +78,7 @@ Geradas na transação de cada transição (`bookings/notifications.py`):
 | Alternativa aceita ou recusada | Quem sugeriu, se ainda tiver `AGENDA.ANALISAR`; senão, todos que analisam |
 | Cancelada por quem solicitou | Quem decidiu (mesma regra acima) |
 | Cancelada por quem analisa | Quem solicitou |
+| Desistência | Quem sugeriu a alternativa, se houver e ainda tiver `AGENDA.ANALISAR`; senão, todos que analisam |
 
 ## Testes
 

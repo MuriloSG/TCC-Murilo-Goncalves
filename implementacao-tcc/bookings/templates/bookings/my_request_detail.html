@@ -19,10 +19,15 @@
         <a class="btn-danger" href="{% url 'agenda_my_request_cancel' target.pk %}" hx-get="{% url 'agenda_my_request_cancel' target.pk %}" hx-target="#modal">{% icon "calendar-x" %}Cancelar agendamento</a>
       </div>
     {% endif %}
-    {% if target.awaits_response %}
+    {% if can_withdraw or target.awaits_response %}
       <div class="page-actions">
+        {% if can_withdraw %}
+          <a class="btn-danger" href="{% url 'agenda_my_request_withdraw' target.pk %}" hx-get="{% url 'agenda_my_request_withdraw' target.pk %}" hx-target="#modal">{% icon "x" %}Cancelar solicitação</a>
+        {% endif %}
+        {% if target.awaits_response %}
         <a class="btn-secondary" href="{% url 'agenda_my_request_decline' target.pk %}" hx-get="{% url 'agenda_my_request_decline' target.pk %}" hx-target="#modal">{% icon "x" %}Recusar alternativa</a>
         <a class="btn-primary" href="{% url 'agenda_my_request_accept' target.pk %}" hx-get="{% url 'agenda_my_request_accept' target.pk %}" hx-target="#modal">{% icon "check" %}Aceitar alternativa</a>
+        {% endif %}
       </div>
     {% endif %}
   </div>

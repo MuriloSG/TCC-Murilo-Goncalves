@@ -13,7 +13,9 @@ from panel.indicators import step, waiting_text
 Status = BookingRequest.Status
 DECIDED = (Status.APPROVED, Status.REJECTED, Status.DECLINED, Status.CANCELLED)
 APPROVED = (Status.APPROVED, Status.CANCELLED)
-STATUS_ORDER = (Status.PENDING, Status.SUGGESTED, Status.APPROVED, Status.REJECTED, Status.DECLINED, Status.CANCELLED)
+STATUS_ORDER = (
+    Status.PENDING, Status.SUGGESTED, Status.APPROVED, Status.REJECTED, Status.DECLINED, Status.CANCELLED, Status.WITHDRAWN,
+)
 RANKING_SIZE = 10
 RECENT_SIZE = 10
 SPLIT_LABEL_WEEKS = 12
@@ -28,6 +30,7 @@ STATUS_COUNTS = {
     Status.REJECTED: ('rejeitada', 'rejeitadas'),
     Status.DECLINED: ('com alternativa recusada', 'com alternativa recusada'),
     Status.CANCELLED: ('cancelada', 'canceladas'),
+    Status.WITHDRAWN: ('com desistência', 'com desistência'),
 }
 
 

@@ -25,6 +25,7 @@ SUGGEST = 'SUGERIR'
 ACCEPT = 'ACEITAR'
 DECLINE = 'RECUSAR'
 CANCEL = 'CANCELAR'
+WITHDRAW = 'DESISTIR'
 
 ACTION_LABELS = {
     LOGIN: 'Entrada',
@@ -52,6 +53,7 @@ ACTION_LABELS = {
     ACCEPT: 'Aceite da alternativa',
     DECLINE: 'Recusa da alternativa',
     CANCEL: 'Cancelamento',
+    WITHDRAW: 'Desistência',
 }
 
 AUTHENTICATION = 'AUTENTICACAO'

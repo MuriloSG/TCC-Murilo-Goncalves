@@ -273,6 +273,7 @@ def status_badge(request):
         Status.SUGGESTED: ('warning', 'arrow-left-right', 'Alternativa sugerida'),
         Status.DECLINED: ('error', 'x', 'Alternativa recusada'),
         Status.CANCELLED: ('error', 'calendar-x', 'Cancelada'),
+        Status.WITHDRAWN: ('error', 'x', 'Desistência'),
     }[request.status]
 
 
@@ -303,7 +304,9 @@ def history_of(request):
             events.append(event('Alternativa aceita', 'check', 'success', request.requested_by, request.responded_at))
         else:
             events.append(event('Alternativa recusada', 'x', 'error', request.requested_by, request.responded_at))
-    if request.cancelled_at:
+    if request.cancelled_at and request.status == Status.WITHDRAWN:
+        events.append(event('Solicitação cancelada pelo solicitante', 'x', 'error', request.cancelled_by, request.cancelled_at))
+    elif request.cancelled_at:
         events.append(event('Agendamento cancelado', 'calendar-x', 'error', request.cancelled_by, request.cancelled_at))
     return events
 
@@ -355,7 +358,10 @@ class MyBookingRequestDetailView(TemplateView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(
-            target=detailed(self.target), can_cancel=self.target.can_cancel(self.request.user), **kwargs,
+            target=detailed(self.target),
+            can_cancel=self.target.can_cancel(self.request.user),
+            can_withdraw=self.target.can_withdraw(self.request.user),
+            **kwargs,
         )
 
 
@@ -535,6 +541,32 @@ class MyBookingCancelView(CancelBookingView):
 
     def get_success_url(self):
         return reverse('agenda_my_request', args=[self.target.pk])
+
+
+class MyRequestWithdrawView(OperationFormView):
+    """Desistência do solicitante com motivo opcional: só a própria solicitação, e o resto responde 404."""
+
+    permission_required = permissions.BOOKING_REQUEST
+    audit_resource = catalog.BOOKING_REQUEST
+    model = BookingRequest
+    template_name = 'bookings/withdraw_page.html'
+    modal_template_name = 'bookings/withdraw_form_modal.html'
+    form_class = CancelForm
+    title = 'Cancelar solicitação'
+
+    def get_target_queryset(self):
+        return request_related(BookingRequest.objects).filter(requested_by=self.request.user)
+
+    def get_success_url(self):
+        return reverse('agenda_my_request', args=[self.target.pk])
+
+    def get_close_url(self):
+        return self.get_success_url()
+
+    def perform(self, data):
+        space, schedule = self.target.space.name, self.target.schedule_text()
+        self.target.withdraw(self.request.user, data['cancellation_reason'])
+        messages.success(self.request, f'Solicitação de {space} em {schedule} cancelada.')
 
 
 class ReviewCancelView(CancelBookingView):

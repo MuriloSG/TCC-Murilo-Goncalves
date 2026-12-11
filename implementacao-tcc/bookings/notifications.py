@@ -16,6 +16,7 @@ SUGGESTED = 'AGENDA_ALTERNATIVA'
 ACCEPTED = 'AGENDA_ALTERNATIVA_ACEITA'
 DECLINED = 'AGENDA_ALTERNATIVA_RECUSADA'
 CANCELLED = 'AGENDA_CANCELADA'
+WITHDRAWN = 'AGENDA_DESISTENCIA'
 
 
 def review_url(request):
@@ -132,6 +133,17 @@ def cancelled(request):
     return to_requester(request, catalog.BOOKING_CANCELLED, title, message)
 
 
+def withdrawn(request):
+    """Avisa quem analisa que o solicitante desistiu do pedido em aberto."""
+    return to_reviewers(
+        deciders(request),
+        catalog.BOOKING_WITHDRAWN,
+        'Solicitação cancelada',
+        f'{request.requested_by.name} desistiu da solicitação de {original(request)}.',
+        request,
+    )
+
+
 EVENTS = {
     REQUESTED: requested,
     APPROVED: approved,
@@ -140,4 +152,5 @@ EVENTS = {
     ACCEPTED: accepted,
     DECLINED: declined,
     CANCELLED: cancelled,
+    WITHDRAWN: withdrawn,
 }

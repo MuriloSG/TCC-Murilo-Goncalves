@@ -63,11 +63,14 @@ def inactive_message(space):
     return f'O espaço {space.name} está desativado. Escolha outro espaço.'
 
 
+TRANSITION_LABELS = {'DESISTENCIA': 'cancelada pelo solicitante'}
+
+
 class InvalidTransition(ValidationError):
     """Recusa de uma ação que o estado atual da solicitação não admite."""
 
     def __init__(self, status):
-        label = BookingRequest.Status(status).label.lower()
+        label = TRANSITION_LABELS.get(status) or BookingRequest.Status(status).label.lower()
         super().__init__(f'Esta solicitação está {label} e não aceita esta ação.', code='invalid_transition')
 
 
@@ -220,6 +223,7 @@ class BookingRequest(models.Model):
         SUGGESTED = 'ALTERNATIVA_SUGERIDA', 'Alternativa sugerida'
         DECLINED = 'ALTERNATIVA_RECUSADA', 'Alternativa recusada'
         CANCELLED = 'CANCELADA', 'Cancelada'
+        WITHDRAWN = 'DESISTENCIA', 'Desistência'
 
     OPEN = (Status.PENDING, Status.SUGGESTED)
 
@@ -473,6 +477,27 @@ class BookingRequest(models.Model):
             )
             booking.delete()
             announce(notifications.CANCELLED, request=current)
+        self.refresh_from_db()
+
+    def can_withdraw(self, user):
+        """Diz se o botão "Cancelar solicitação" aparece; só o solicitante, com o pedido ainda em aberto."""
+        return self.is_open and self.requested_by_id == user.pk and user.has_perm(permissions.BOOKING_REQUEST)
+
+    def withdraw(self, user, reason=''):
+        """Desistência do solicitante: encerra o pedido em aberto, que nunca ocupou o horário."""
+        with transaction.atomic():
+            current = self.locked()
+            current.check_owner(user)
+            if not current.is_open:
+                raise InvalidTransition(current.status)
+            previous = current.status
+            current.status = self.Status.WITHDRAWN
+            current.cancelled_by = user
+            current.cancelled_at = timezone.now()
+            current.cancellation_reason = (reason or '').strip()[:REASON_MAX_LENGTH]
+            current.save(update_fields=['status', 'cancelled_by', 'cancelled_at', 'cancellation_reason'])
+            record_transition(catalog.WITHDRAW, current, previous, motivo=current.cancellation_reason)
+            announce(notifications.WITHDRAWN, request=current)
         self.refresh_from_db()
 
     @property

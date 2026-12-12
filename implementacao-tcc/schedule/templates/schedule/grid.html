@@ -54,7 +54,7 @@
     </div>
     {% if period_missing %}
       <div class="timetable-notice">
-        <div class="alert tone-info" role="status">{% icon "info" %}<p>Período do semestre {{ semester_code }} não definido. Informe o início e o fim na próxima importação do semestre.</p></div>
+        <div class="alert tone-info" role="status">{% icon "info" %}<p>Período do semestre {{ semester_code }} não definido. {% if semester %}Informe o início e o fim na <a class="link" href="{% url 'semesters_detail' semester.pk %}">página do semestre</a> ou na próxima importação.{% else %}Informe o início e o fim na próxima importação do semestre.{% endif %}</p></div>
       </div>
     {% endif %}
     {% if week.rows %}
@@ -110,7 +110,7 @@
         {% endfor %}
       </div>{% endif %}
     {% else %}
-      <p class="timetable-empty">Nenhum ensalamento importado no semestre {{ semester_code }}.</p>
+      <p class="timetable-empty">{% if semester %}O semestre {{ semester_code }} ainda não tem faixas de horário. Cadastre as faixas na <a class="link" href="{% url 'semesters_detail' semester.pk %}">página do semestre</a>.{% else %}Nenhum ensalamento no semestre {{ semester_code }}. Crie o semestre em <a class="link" href="{% url 'semesters_list' %}">Semestres</a> ou importe a planilha.{% endif %}</p>
     {% endif %}
   </section>
 {% endblock %}

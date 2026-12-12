@@ -4,7 +4,7 @@ from django import forms
 from django.db.models import Q
 
 from schedule.models import (
-    ClassGroup, Course, Space, SpaceOrigin, Stage, Subject, Teacher, TimeSlot, Weekday,
+    ClassGroup, Course, Semester, Space, SpaceOrigin, Stage, Subject, Teacher, TimeSlot, Weekday,
 )
 from schedule.timetable import natural_key
 from ui.forms import DateInput
@@ -55,6 +55,62 @@ class SpaceFilterForm(forms.Form):
         self.is_valid()
         data = self.cleaned_data
         return data.get('busca', ''), data.get('situacao') or 'todos', data.get('origem') or 'todas'
+
+
+class SemesterForm(forms.Form):
+    """Código e período; no cadastro, a cópia das faixas do semestre mais recente vem marcada."""
+
+    code = forms.CharField(
+        label='Semestre', max_length=6, help_text='No formato 2027/1.',
+        widget=forms.TextInput(attrs={'autocomplete': 'off', 'placeholder': '2027/1'}),
+    )
+    start_date = forms.DateField(label='Início', widget=DateInput())
+    end_date = forms.DateField(label='Fim', widget=DateInput())
+    origem = forms.ModelChoiceField(
+        label='Copiar as faixas de horário de',
+        queryset=Semester.objects.none(),
+        required=False,
+        empty_label='Não copiar, cadastrar as faixas depois',
+        widget=forms.Select(attrs={'class': 'input'}),
+    )
+
+    def __init__(self, *args, target=None, **kwargs):
+        if target is not None:
+            kwargs['initial'] = {'code': target.code, 'start_date': target.start_date, 'end_date': target.end_date} | (
+                kwargs.get('initial') or {}
+            )
+        super().__init__(*args, **kwargs)
+        if target is not None:
+            del self.fields['origem']
+            return
+        sources = Semester.objects.with_slots()
+        self.fields['origem'].queryset = sources
+        self.fields['origem'].initial = sources.first()
+        self.fields['origem'].label_from_instance = lambda semester: f'{semester.code} ({semester.time_slots.count()} faixas)'
+
+
+class TimeSlotForm(forms.Form):
+    """Início e fim de uma faixa, com o seletor de hora do navegador."""
+
+    start_time = forms.TimeField(label='Início', widget=forms.TimeInput(attrs={'type': 'time', 'class': 'input'}, format='%H:%M'))
+    end_time = forms.TimeField(label='Fim', widget=forms.TimeInput(attrs={'type': 'time', 'class': 'input'}, format='%H:%M'))
+
+    def __init__(self, *args, target=None, **kwargs):
+        if target is not None:
+            kwargs['initial'] = {'start_time': target.start_time, 'end_time': target.end_time} | (kwargs.get('initial') or {})
+        super().__init__(*args, **kwargs)
+
+
+class CopySlotsForm(forms.Form):
+    origem = forms.ModelChoiceField(
+        label='Copiar as faixas de', queryset=Semester.objects.none(), empty_label='Escolha o semestre',
+        widget=forms.Select(attrs={'class': 'input'}),
+    )
+
+    def __init__(self, *args, target=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['origem'].queryset = Semester.objects.with_slots().exclude(pk=target.pk)
+        self.fields['origem'].label_from_instance = lambda semester: f'{semester.code} ({semester.time_slots.count()} faixas)'
 
 
 class CourseFilterForm(forms.Form):
@@ -310,14 +366,34 @@ class RecurrenceCreateForm(forms.Form):
     turma = forms.ModelChoiceField(
         label='Turma',
         queryset=ClassGroup.objects.none(),
+        required=False,
         empty_label='Escolha a turma',
         widget=forms.Select(attrs={'class': 'input'}),
+    )
+    novo_curso = forms.ModelChoiceField(
+        label='Curso da nova turma',
+        queryset=Course.objects.none(),
+        required=False,
+        empty_label='Escolha o curso',
+        help_text='Só se a turma não estiver na lista.',
+        widget=forms.Select(attrs={'class': 'input'}),
+    )
+    nova_turma = forms.CharField(
+        label='Nova turma', max_length=100, required=False,
+        help_text='Rótulo da turma nova, como 1º ano A.',
+        widget=forms.TextInput(attrs={'autocomplete': 'off'}),
     )
     disciplina = forms.ModelChoiceField(
         label='Disciplina',
         queryset=Subject.objects.none(),
+        required=False,
         empty_label='Escolha a disciplina',
         widget=forms.Select(attrs={'class': 'input'}),
+    )
+    nova_disciplina = forms.CharField(
+        label='Nova disciplina', max_length=200, required=False,
+        help_text='Só se a disciplina não estiver na lista.',
+        widget=forms.TextInput(attrs={'autocomplete': 'off'}),
     )
     docentes = forms.ModelMultipleChoiceField(
         label='Docentes',
@@ -346,8 +422,15 @@ class RecurrenceCreateForm(forms.Form):
     horario = forms.ChoiceField(label='Horário de início', widget=forms.Select(attrs={'class': 'input'}))
     duracao = forms.ChoiceField(label='Duração', widget=forms.Select(attrs={'class': 'input'}))
 
-    def __init__(self, *args, semester=None, **kwargs):
+    def __init__(self, *args, semester=None, can_create_group=False, can_create_subject=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if can_create_group:
+            self.fields['novo_curso'].queryset = Course.objects.order_by('name')
+            self.fields['novo_curso'].label_from_instance = lambda course: course.name
+        else:
+            del self.fields['novo_curso'], self.fields['nova_turma']
+        if not can_create_subject:
+            del self.fields['nova_disciplina']
         slots = sorted(TimeSlot.objects.filter(semester=semester), key=lambda slot: slot.start_time)
         self.fields['horario'].choices = [
             (f'{slot.start_time:%H:%M}', f'A partir das {slot.start_time:%H:%M}') for slot in slots
@@ -359,6 +442,26 @@ class RecurrenceCreateForm(forms.Form):
         self.fields['disciplina'].label_from_instance = lambda subject: subject.name
         self.fields['espaco'].queryset = Space.objects.filter(is_active=True).order_by('name')
         self.fields['espaco'].label_from_instance = lambda space: space.name
+
+    def clean(self):
+        """Escolher na lista ou informar a nova: exatamente uma das duas, para turma e para disciplina."""
+        data = super().clean()
+        new_group = (data.get('nova_turma') or '').strip()
+        if data.get('turma') and (new_group or data.get('novo_curso')):
+            self.add_error('nova_turma', 'Escolha a turma na lista ou informe uma nova, não as duas.')
+        elif not data.get('turma') and not new_group:
+            self.add_error('turma', 'Escolha a turma.' if 'nova_turma' not in self.fields else 'Escolha a turma ou informe uma nova.')
+        elif new_group and not data.get('novo_curso'):
+            self.add_error('novo_curso', 'Escolha o curso da nova turma.')
+        new_subject = (data.get('nova_disciplina') or '').strip()
+        if data.get('disciplina') and new_subject:
+            self.add_error('nova_disciplina', 'Escolha a disciplina na lista ou informe uma nova, não as duas.')
+        elif not data.get('disciplina') and not new_subject:
+            self.add_error(
+                'disciplina',
+                'Escolha a disciplina.' if 'nova_disciplina' not in self.fields else 'Escolha a disciplina ou informe uma nova.',
+            )
+        return data
 
     def clean_horario(self):
         hours, minutes = self.cleaned_data['horario'].split(':')

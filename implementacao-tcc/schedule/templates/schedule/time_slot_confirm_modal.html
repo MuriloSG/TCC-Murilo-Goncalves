@@ -1,0 +1,8 @@
+{% extends "ui/components/confirm_modal.html" %}
+{% load ui %}
+
+{% block title %}Excluir a faixa {{ target.start_time|time:"H:i" }} às {{ target.end_time|time:"H:i" }}?{% endblock %}
+
+{% block consequence %}A faixa sai do semestre {{ target.semester.code }} e deixa de aparecer na grade.{% endblock %}
+
+{% block submit %}<button class="btn-danger" type="submit">{% icon "trash-2" %}Excluir faixa</button>{% endblock %}

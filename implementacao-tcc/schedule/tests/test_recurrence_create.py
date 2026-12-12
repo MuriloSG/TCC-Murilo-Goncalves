@@ -214,6 +214,31 @@ class CreateScreenTests(CreateTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(GRID, response['Location'])
 
+    def test_new_group_and_subject_in_the_same_modal(self):
+        self.client.force_login(user_with(
+            'cadastro@ifnmg.edu.br', 'cadastro', permissions.SPACE_ALLOCATION_VIEW, permissions.SPACE_ALLOCATION_CREATE_RECURRENCE,
+            permissions.CLASS_GROUP_CREATE, permissions.SUBJECT_CREATE,
+        ))
+        new = self.payload(turma='', disciplina='', novo_curso=self.group.course.pk, nova_turma='6º PERÍODO', nova_disciplina='Bioquímica')
+        with self.case('a revisão mostra a aula sem gravar a turma e a disciplina'):
+            response = self.client.post(self.url(), new)
+            self.assertContains(response, 'Bioquímica')
+            self.assertContains(response, 'confirmar')
+            self.assertFalse(Subject.objects.filter(name='Bioquímica').exists())
+            self.assertFalse(ClassGroup.objects.filter(label='6º PERÍODO').exists())
+        with self.case('a confirmação cria a turma, a disciplina e a aula juntas'):
+            self.client.post(self.url(), new | {'confirmar': '1'})
+            lesson = self.created().get()
+            self.assertEqual((lesson.subject.name, lesson.class_group.label), ('Bioquímica', '6º PERÍODO'))
+        with self.case('escolher e informar ao mesmo tempo, ou nenhum, é recusado'):
+            for changes, field in (({'turma': self.group.pk}, 'nova_turma'), ({'nova_disciplina': ''}, 'disciplina')):
+                with self.subTest(field=field):
+                    response = self.client.post(self.url(), new | changes)
+                    self.assertTrue(response.context['form'].has_error(field))
+        with self.case('sem a permissão de cadastro, os campos novos não aparecem'):
+            self.client.force_login(self.creator)
+            self.assertNotContains(self.client.get(self.url()), 'nova_disciplina')
+
     def test_grid_offers_the_action_only_with_the_permission(self):
         url = f'{GRID}?semestre=2026/2&sala=Sala 9&semana={MONDAY.isoformat()}'
         self.assertContains(self.client.get(url), 'timetable-add')

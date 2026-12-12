@@ -41,6 +41,7 @@ As colunas A e D mostram o que a carga inicial concede aos perfis de exemplo `AD
 | `ENSALAMENTO.ALTERAR_RECORRENCIA` | Alterar a recorrência de uma aula | ✓ | |
 | `ENSALAMENTO.CRIAR_RECORRENCIA` | Cadastrar aula recorrente | ✓ | |
 | `ENSALAMENTO.ENCERRAR_RECORRENCIA` | Encerrar uma aula a partir de uma data | ✓ | |
+| `SEMESTRE.CRIAR`, `EDITAR`, `EXCLUIR` | Criar o semestre com as faixas, alterar período e faixas, excluir semestre sem aulas | ✓ | |
 | `ESPACO.VISUALIZAR` | Consultar a lista de espaços | ✓ | |
 | `ESPACO.CRIAR` | Cadastrar espaço, inclusive pela importação | ✓ | |
 | `ESPACO.EDITAR` | Alterar nomes, inclusive pela importação | ✓ | |

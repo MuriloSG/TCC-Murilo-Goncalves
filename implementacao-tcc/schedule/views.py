@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Count
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_list_or_404, get_object_or_404
@@ -41,6 +42,9 @@ from schedule.forms import (
     GridFilterForm,
     RecurrenceChangeForm,
     RecurrenceCreateForm,
+    CopySlotsForm,
+    SemesterForm,
+    TimeSlotForm,
     SpaceAssociateForm,
     SpaceFilterForm,
     SpaceForm,
@@ -58,6 +62,7 @@ from schedule.models import (
     Space,
     SpaceDecision,
     Subject,
+    TimeSlot,
     Weekday,
     manages,
 )
@@ -436,7 +441,12 @@ class RecurrenceCreateView(PlannedOperationView):
         return self.grid_url(self.day)
 
     def get_form_kwargs(self):
-        return super().get_form_kwargs() | {'semester': self.semester}
+        user = self.request.user
+        return super().get_form_kwargs() | {
+            'semester': self.semester,
+            'can_create_group': user.has_perm(permissions.CLASS_GROUP_CREATE),
+            'can_create_subject': user.has_perm(permissions.SUBJECT_CREATE),
+        }
 
     def get_initial(self):
         return {
@@ -468,13 +478,31 @@ class RecurrenceCreateView(PlannedOperationView):
             'teachers': list(data['docentes']),
         }
 
+    def with_new_records(self, data):
+        """Cadastra a turma e a disciplina novas informadas no modal; chamado dentro da transação."""
+        data = dict(data)
+        if not data.get('turma') and data.get('nova_turma'):
+            label = data['nova_turma'].strip()
+            data['turma'] = (
+                ClassGroup.objects.filter(course=data['novo_curso'], label__iexact=label).first()
+                or ClassGroup.objects.register(data['novo_curso'], label)
+            )
+        if not data.get('disciplina') and data.get('nova_disciplina'):
+            name = data['nova_disciplina'].strip()
+            data['disciplina'] = Subject.objects.filter(name__iexact=name).first() or Subject.objects.register(name)
+        return data
+
     def form_valid(self, form):
-        data = form.cleaned_data
         try:
-            if not self.is_confirmed:
-                plan = Allocation.objects.plan_creation(**self.arguments(data))
-                return self.render_summary(form, plan)
-            self.plan = Allocation.objects.create_recurrence(**self.arguments(data))
+            with transaction.atomic():
+                data = self.with_new_records(form.cleaned_data)
+                if not self.is_confirmed:
+                    plan = Allocation.objects.plan_creation(**self.arguments(data))
+                    response = self.render_summary(form, plan)
+                    response.render()
+                    transaction.set_rollback(True)
+                    return response
+                self.plan = Allocation.objects.create_recurrence(**self.arguments(data))
         except ValidationError as error:
             add_operation_error(form, error)
             return self.form_invalid(form)
@@ -887,6 +915,183 @@ class CourseDeleteView(ConfirmedActionView):
     def perform(self):
         self.target.delete_course()
         messages.success(self.request, f'Curso {self.target.name} excluído.')
+
+
+
+def semester_grid_url(code):
+    return f"{reverse('space_allocation_grid')}?{urlencode({'semestre': code})}"
+
+
+class SemesterListView(ListView):
+    """Semestres com o período, as faixas e as aulas, do mais recente ao mais antigo."""
+
+    permission_required = permissions.SPACE_ALLOCATION_VIEW
+    audit_resource = catalog.SEMESTER
+    template_name = 'schedule/semester_list.html'
+    context_object_name = 'semesters'
+
+    def get_queryset(self):
+        return Semester.objects.annotate(
+            slot_count=Count('time_slots', distinct=True), lesson_count=Count('allocations', distinct=True),
+        ).order_by('-code')
+
+
+class SemesterDetailView(TemplateView):
+    """Dados do semestre e as faixas de horário, cada uma com as aulas que a usam."""
+
+    permission_required = permissions.SPACE_ALLOCATION_VIEW
+    audit_resource = catalog.SEMESTER
+    template_name = 'schedule/semester_detail.html'
+
+    def setup(self, request, *args, **kwargs):
+        super().setup(request, *args, **kwargs)
+        self.target = get_object_or_404(Semester, pk=kwargs['pk'])
+
+    def get_context_data(self, **kwargs):
+        slots = self.target.time_slots.annotate(lesson_count=Count('allocations')).order_by('start_time')
+        user = self.request.user
+        history = audit_history_action(catalog.SEMESTER, self.target.pk) if user.has_perm(permissions.AUDIT_VIEW) else None
+        return super().get_context_data(
+            target=self.target,
+            slots=slots,
+            in_use=self.target.is_in_use,
+            can_copy=not slots and Semester.objects.with_slots().exclude(pk=self.target.pk).exists(),
+            grid_url=semester_grid_url(self.target.code),
+            history=history,
+            **kwargs,
+        )
+
+
+class SemesterFormView(OperationFormView):
+    audit_resource = catalog.SEMESTER
+    model = Semester
+    template_name = 'schedule/semester_form.html'
+    modal_template_name = 'schedule/semester_form_modal.html'
+    form_class = SemesterForm
+
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {'target': self.target}
+
+    def get_success_url(self):
+        return reverse('semesters_detail', args=[self.saved.pk])
+
+
+class SemesterCreateView(SemesterFormView):
+    permission_required = permissions.SEMESTER_CREATE
+    title = 'Novo semestre'
+    submit_label = 'Criar semestre'
+
+    def perform(self, data):
+        self.saved = Semester.objects.register(data['code'], data['start_date'], data['end_date'], data.get('origem'))
+        messages.success(self.request, f'Semestre {self.saved.code} criado.')
+
+
+class SemesterUpdateView(SemesterFormView):
+    permission_required = permissions.SEMESTER_EDIT
+    title = 'Editar semestre'
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(in_use=self.target.is_in_use, **kwargs)
+
+    def perform(self, data):
+        self.target.update_details(data['code'], data['start_date'], data['end_date'])
+        self.saved = self.target
+        messages.success(self.request, f'Semestre {self.target.code} atualizado.')
+
+
+class SemesterDeleteView(ConfirmedActionView):
+    permission_required = permissions.SEMESTER_DELETE
+    audit_resource = catalog.SEMESTER
+    model = Semester
+    template_name = 'schedule/semester_confirm.html'
+    modal_template_name = 'schedule/semester_confirm_modal.html'
+    success_url = reverse_lazy('semesters_list')
+
+    def get_failure_url(self):
+        return reverse('semesters_detail', args=[self.target.pk])
+
+    def perform(self):
+        self.target.delete_semester()
+        messages.success(self.request, f'Semestre {self.target.code} excluído.')
+
+
+class SemesterCopySlotsView(OperationFormView):
+    permission_required = permissions.SEMESTER_EDIT
+    audit_resource = catalog.SEMESTER
+    model = Semester
+    template_name = 'schedule/semester_form.html'
+    modal_template_name = 'schedule/semester_form_modal.html'
+    form_class = CopySlotsForm
+    title = 'Copiar faixas de horário'
+    submit_label = 'Copiar faixas'
+
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {'target': self.target}
+
+    def get_success_url(self):
+        return reverse('semesters_detail', args=[self.target.pk])
+
+    def perform(self, data):
+        self.target.copy_slots_from(data['origem'])
+        messages.success(self.request, f'Faixas de {data["origem"].code} copiadas.')
+
+
+class TimeSlotFormView(OperationFormView):
+    """Faixa em modal pequeno; as regras de sobreposição e de uso ficam no semestre."""
+
+    permission_required = permissions.SEMESTER_EDIT
+    audit_resource = catalog.SEMESTER
+    template_name = 'schedule/semester_form.html'
+    modal_template_name = 'schedule/semester_form_modal.html'
+    form_class = TimeSlotForm
+
+    def get_success_url(self):
+        return reverse('semesters_detail', args=[self.semester.pk])
+
+
+class TimeSlotCreateView(TimeSlotFormView):
+    model = Semester
+    title = 'Adicionar faixa'
+    submit_label = 'Adicionar'
+
+    def setup(self, request, *args, **kwargs):
+        super().setup(request, *args, **kwargs)
+        self.semester = self.target
+
+    def perform(self, data):
+        self.semester.add_slot(data['start_time'], data['end_time'])
+        messages.success(self.request, f'Faixa {data["start_time"]:%H:%M} às {data["end_time"]:%H:%M} adicionada.')
+
+
+class TimeSlotUpdateView(TimeSlotFormView):
+    model = TimeSlot
+    title = 'Editar faixa'
+
+    def setup(self, request, *args, **kwargs):
+        super().setup(request, *args, **kwargs)
+        self.semester = self.target.semester
+
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {'target': self.target}
+
+    def perform(self, data):
+        self.target.change_times(data['start_time'], data['end_time'])
+        messages.success(self.request, 'Faixa atualizada.')
+
+
+class TimeSlotDeleteView(ConfirmedActionView):
+    permission_required = permissions.SEMESTER_EDIT
+    audit_resource = catalog.SEMESTER
+    model = TimeSlot
+    template_name = 'schedule/time_slot_confirm.html'
+    modal_template_name = 'schedule/time_slot_confirm_modal.html'
+
+    def get_success_url(self):
+        return reverse('semesters_detail', args=[self.target.semester_id])
+
+    def perform(self):
+        self.target.delete_slot()
+        messages.success(self.request, f'Faixa {self.target.start_time:%H:%M} às {self.target.end_time:%H:%M} excluída.')
 
 
 class AcademicListView(ListView):

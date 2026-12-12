@@ -1,0 +1,8 @@
+{% extends "ui/components/modal.html" %}
+{% load ui %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block body %}{% if in_use %}<div class="alert tone-info" role="status">{% icon "info" %}<p>O semestre {{ target.code }} já tem aulas. O código não muda e o período precisa incluir as aulas.</p></div>{% endif %}{{ form }}{% endblock %}
+
+{% block submit %}<button class="btn-primary" type="submit">{{ submit_label }}</button>{% endblock %}

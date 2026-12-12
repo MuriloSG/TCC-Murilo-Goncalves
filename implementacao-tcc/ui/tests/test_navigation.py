@@ -31,7 +31,7 @@ class GroupVisibilityTests(NavigationTestCase):
             response, menu, _ = self.menu(self.admin, '/auditoria/')
             self.assertEqual(response.status_code, 200)
             self.assertEqual(list(menu), ['Painel', 'Agenda', 'Gestão acadêmica', 'Relatórios', 'Notificações', 'Administração', 'Configurações'])
-            self.assertEqual(menu['Gestão acadêmica'], ['Ensalamento', 'Espaços', 'Cursos', 'Disciplinas', 'Turmas'])
+            self.assertEqual(menu['Gestão acadêmica'], ['Ensalamento', 'Semestres', 'Espaços', 'Cursos', 'Disciplinas', 'Turmas'])
             self.assertEqual(menu['Administração'], ['Usuários', 'Perfis e permissões', 'Auditoria'])
         with self.case('cada item'):
             cases = (

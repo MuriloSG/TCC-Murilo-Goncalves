@@ -1,0 +1,88 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Semestre {{ target.code }}{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<a href="{% url 'semesters_list' %}">Semestres</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">{{ target.code }}</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Semestre {{ target.code }}</h1>
+    </div>
+    <div class="page-actions">
+      {% if history %}<a class="btn-secondary" href="{{ history.url }}">{% icon "scroll-text" %}Ver auditoria</a>{% endif %}
+      {% if perms.SEMESTRE.EXCLUIR and not in_use %}<a class="btn-danger" href="{% url 'semesters_delete' target.pk %}" hx-get="{% url 'semesters_delete' target.pk %}" hx-target="#modal">{% icon "trash-2" %}Excluir semestre</a>{% endif %}
+      {% if perms.SEMESTRE.EDITAR %}<a class="btn-secondary" href="{% url 'semesters_update' target.pk %}" hx-get="{% url 'semesters_update' target.pk %}" hx-target="#modal">{% icon "pencil" %}Editar semestre</a>{% endif %}
+      {% if slots %}<a class="btn-primary" href="{{ grid_url }}">{% icon "calendar-check" %}Abrir na grade</a>{% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <details class="card detail-card">
+    <summary>
+      <span class="detail-card-heading">
+        <span class="card-title">Dados do semestre</span>
+        <span class="detail-card-summary">{% if target.has_period %}{{ target.start_date|date:"SHORT_DATE_FORMAT" }} a {{ target.end_date|date:"SHORT_DATE_FORMAT" }}{% else %}Período não definido{% endif %}</span>
+      </span>
+      {% icon "chevron-down" %}
+    </summary>
+    <dl class="detail-grid">
+      <div><dt>Semestre</dt><dd>{{ target.code }}</dd></div>
+      <div><dt>Faixas de horário</dt><dd>{{ slots|length }}</dd></div>
+      <div><dt>Início</dt><dd>{{ target.start_date|date:"SHORT_DATE_FORMAT"|default:"Não definido" }}</dd></div>
+      <div><dt>Fim</dt><dd>{{ target.end_date|date:"SHORT_DATE_FORMAT"|default:"Não definido" }}</dd></div>
+    </dl>
+  </details>
+
+  <section class="card" aria-labelledby="faixas-semestre">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="faixas-semestre">Faixas de horário <span class="count">{{ slots|length }}</span></h2>
+        <p class="card-description">As aulas ocupam uma ou mais faixas seguidas. Faixa com aula não pode ser alterada nem excluída.</p>
+      </div>
+      {% if perms.SEMESTRE.EDITAR %}
+        <div class="page-actions">
+          {% if can_copy %}<a class="btn-secondary" href="{% url 'semesters_copy_slots' target.pk %}" hx-get="{% url 'semesters_copy_slots' target.pk %}" hx-target="#modal">{% icon "calendar" %}Copiar faixas de outro semestre</a>{% endif %}
+          <a class="btn-primary" href="{% url 'semesters_slot_create' target.pk %}" hx-get="{% url 'semesters_slot_create' target.pk %}" hx-target="#modal">{% icon "calendar-plus" %}Adicionar faixa</a>
+        </div>
+      {% endif %}
+    </div>
+    <table class="data-table compact-rows">
+      <thead>
+        <tr>
+          <th scope="col">Início</th>
+          <th scope="col">Fim</th>
+          <th scope="col">Aulas</th>
+          <th scope="col" class="cell-actions">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for slot in slots %}
+          <tr>
+            <td class="cell-primary" data-label="Início">{{ slot.start_time|time:"H:i" }}</td>
+            <td class="cell-meta" data-label="Fim">{{ slot.end_time|time:"H:i" }}</td>
+            <td class="cell-meta" data-label="Aulas">{{ slot.lesson_count }}</td>
+            <td class="cell-actions" data-label="Ações">
+              {% if perms.SEMESTRE.EDITAR and not slot.lesson_count %}
+                {% row_action "semesters_slot_update" slot.pk "Editar" "pencil" as edit %}
+                {% row_action "semesters_slot_delete" slot.pk "Excluir faixa" "trash-2" danger=True as delete %}
+                {% action_list edit as visible %}
+                {% action_list delete as more %}
+                {% action_list edit delete as compact %}
+                {% include "ui/components/row_actions.html" %}
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          {% include "ui/components/empty_row.html" with colspan=4 message="Nenhuma faixa de horário. Adicione as faixas ou copie de outro semestre." %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

@@ -268,8 +268,10 @@ def build_week(slots, by_day_slot, today, dates=None, semester=None):
 
 
 def imported_semesters():
-    """Semestres com alocação confirmada, do mais recente ao mais antigo."""
-    return list(Semester.objects.filter(allocations__isnull=False).distinct().order_by('-code'))
+    """Semestres com aula ou com faixas de horário, do mais recente ao mais antigo."""
+    return list(
+        Semester.objects.filter(Q(allocations__isnull=False) | Q(time_slots__isnull=False)).distinct().order_by('-code'),
+    )
 
 
 def listed_spaces(semester):
@@ -285,10 +287,8 @@ def spaces_of(semester):
 
 
 def semester_slots(semester):
-    """Faixas com aula no semestre, iguais para toda sala, para que duas salas possam ser comparadas."""
-    return sorted(set(
-        TimeSlot.objects.filter(semester=semester, allocations__isnull=False).values_list('start_time', 'end_time'),
-    ))
+    """Todas as faixas do semestre, iguais para toda sala, para que duas salas possam ser comparadas."""
+    return sorted(set(TimeSlot.objects.filter(semester=semester).values_list('start_time', 'end_time')))
 
 
 def space_week(semester, space, today):

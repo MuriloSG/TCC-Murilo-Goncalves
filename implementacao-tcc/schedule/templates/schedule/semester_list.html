@@ -1,0 +1,54 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Semestres{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">Semestres</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Semestres</h1>
+    </div>
+    {% if perms.SEMESTRE.CRIAR %}
+      <div class="page-actions">
+        <a class="btn-primary" href="{% url 'semesters_create' %}" hx-get="{% url 'semesters_create' %}" hx-target="#modal">{% icon "calendar" %}Novo semestre</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="lista-semestres">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="lista-semestres">Semestres <span class="count">{{ semesters|length }}</span></h2>
+      </div>
+    </div>
+    <table class="data-table compact-rows">
+      <thead>
+        <tr>
+          <th scope="col">Semestre</th>
+          <th scope="col">Período</th>
+          <th scope="col">Faixas</th>
+          <th scope="col">Aulas</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in semesters %}
+          <tr>
+            <td class="cell-primary" data-label="Semestre"><a class="link" href="{% url 'semesters_detail' item.pk %}">{{ item.code }}</a></td>
+            <td class="cell-meta" data-label="Período">{% if item.has_period %}{{ item.start_date|date:"SHORT_DATE_FORMAT" }} a {{ item.end_date|date:"SHORT_DATE_FORMAT" }}{% else %}Não definido{% endif %}</td>
+            <td class="cell-meta" data-label="Faixas">{{ item.slot_count }}</td>
+            <td class="cell-meta" data-label="Aulas">{{ item.lesson_count }}</td>
+          </tr>
+        {% empty %}
+          {% include "ui/components/empty_row.html" with colspan=4 message="Nenhum semestre cadastrado." %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

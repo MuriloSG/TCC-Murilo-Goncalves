@@ -1,0 +1,8 @@
+{% extends "ui/components/confirm_modal.html" %}
+{% load ui %}
+
+{% block title %}Excluir o semestre {{ target.code }}?{% endblock %}
+
+{% block consequence %}O semestre {{ target.code }} e as faixas de horário dele deixam de existir. A exclusão não pode ser desfeita.{% endblock %}
+
+{% block submit %}<button class="btn-danger" type="submit">{% icon "trash-2" %}Excluir semestre</button>{% endblock %}

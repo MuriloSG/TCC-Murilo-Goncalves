@@ -4,7 +4,7 @@ from copy import copy
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.validators import RegexValidator
 from django.conf import settings
 from django.db import IntegrityError, models, transaction
@@ -124,7 +124,57 @@ class SemesterManager(models.Manager):
         candidate.clean()
 
 
+    def register(self, code, start_date, end_date, copy_from=None):
+        """Cadastra pela tela de Semestres o semestre com período, copiando as faixas de outro se pedido."""
+        with transaction.atomic():
+            semester = self.model(code=(code or '').strip(), start_date=start_date, end_date=end_date)
+            require_period(semester)
+            semester.full_clean()
+            semester.save()
+            if copy_from is not None:
+                semester.replace_slots(copy_from.slot_list())
+            AuditLog.objects.record(catalog.CREATE, catalog.SEMESTER, resource_id=semester.pk, new_values=semester.snapshot())
+            return semester
+
+    def with_slots(self):
+        """Semestres que têm faixas, do mais recente ao mais antigo, para servir de origem da cópia."""
+        return self.filter(time_slots__isnull=False).distinct().order_by('-code')
+
+
 PERIOD_REQUIRED_MESSAGE = 'Informe o início e o fim do semestre, que ainda não tem período.'
+
+
+def require_period(semester):
+    missing = {
+        field: ValidationError('Informe a data.', code='required')
+        for field in ('start_date', 'end_date') if getattr(semester, field) is None
+    }
+    if missing:
+        raise ValidationError(missing)
+
+
+def slot_range(start, end):
+    return f'{start:%H:%M}-{end:%H:%M}'
+
+
+def check_slots(slots, field='end_time'):
+    """Recusa faixa invertida ou que se sobrepõe a outra; devolve as faixas sem repetição, em ordem."""
+    ordered = sorted(set(slots))
+    for start, end in ordered:
+        if start >= end:
+            raise ValidationError({field: ValidationError(
+                f'Na faixa {slot_range(start, end)}, o início deve ser anterior ao fim.', code='invalid_range',
+            )})
+    for (start, end), (next_start, next_end) in zip(ordered, ordered[1:]):
+        if next_start < end:
+            raise ValidationError({field: ValidationError(
+                f'As faixas {slot_range(start, end)} e {slot_range(next_start, next_end)} se sobrepõem.', code='overlap',
+            )})
+    return ordered
+
+
+class SemesterInUse(ValidationError):
+    """Recusa de mudança que deixaria aulas ou solicitações do semestre sem sentido."""
 
 
 class Semester(models.Model):
@@ -181,6 +231,107 @@ class Semester(models.Model):
             raise ValidationError(
                 {'end_date': ValidationError('O período deve ter no máximo 366 dias.', code='too_long')},
             )
+
+    @property
+    def is_in_use(self):
+        """Diz se o semestre tem aulas ou ofertas; as solicitações dependem das ofertas."""
+        return self.allocations.exists() or self.offerings.exists()
+
+    def slot_list(self):
+        return [(slot.start_time, slot.end_time) for slot in self.time_slots.order_by('start_time')]
+
+    def snapshot(self):
+        return {
+            'codigo': self.code,
+            'inicio': self.start_date.isoformat() if self.start_date else None,
+            'fim': self.end_date.isoformat() if self.end_date else None,
+            'faixas': [slot_range(*slot) for slot in self.slot_list()],
+        }
+
+    def lock(self):
+        return type(self).objects.select_for_update().get(pk=self.pk)
+
+    def replace_slots(self, slots, field='end_time'):
+        """Deixa o semestre só com estas faixas; recusa excluir ou alterar faixa que tem aula."""
+        wanted = check_slots(slots, field)
+        existing = {(slot.start_time, slot.end_time): slot for slot in self.time_slots.all()}
+        for key, slot in existing.items():
+            if key in wanted:
+                continue
+            if slot.allocations.exists():
+                raise SemesterInUse(
+                    {field: f'A faixa {slot_range(*key)} tem aulas no ensalamento e não pode ser excluída nem alterada.'},
+                    code='slot_in_use',
+                )
+            slot.delete()
+        for start, end in wanted:
+            if (start, end) not in existing:
+                TimeSlot.objects.create(semester=self, start_time=start, end_time=end)
+
+    def check_period_keeps(self, start_date, end_date):
+        """Recusa período que deixa de fora aula, ocorrência cancelada ou solicitação do semestre."""
+        outside = models.Q(valid_from__lt=start_date) | models.Q(valid_until__gt=end_date)
+        dated_outside = models.Q(date__lt=start_date) | models.Q(date__gt=end_date)
+        from bookings.models import BookingRequest
+
+        found = (
+            self.allocations.filter(outside).exists()
+            or AllocationException.objects.filter(dated_outside, allocation__semester=self).exists()
+            or BookingRequest.objects.filter(dated_outside, teaching_assignment__offering__semester=self).exists()
+        )
+        if found:
+            raise SemesterInUse(
+                {'end_date': 'O novo período deixaria de fora aulas ou solicitações já cadastradas no semestre.'},
+                code='period_in_use',
+            )
+
+    def change_slots(self, slots, field='end_time'):
+        """Troca as faixas do semestre pelas informadas, com o registro de auditoria da diferença."""
+        with transaction.atomic():
+            semester = self.lock()
+            previous = semester.snapshot()
+            semester.replace_slots(slots, field)
+            AuditLog.objects.record_changes(catalog.SEMESTER, semester.pk, previous, semester.snapshot())
+
+    def add_slot(self, start_time, end_time):
+        self.change_slots([*self.slot_list(), (start_time, end_time)])
+
+    def copy_slots_from(self, origin):
+        """Acrescenta as faixas de outro semestre às deste."""
+        self.change_slots([*self.slot_list(), *origin.slot_list()], field='origem')
+
+    def update_details(self, code, start_date, end_date):
+        """Altera código e período; o código só muda sem aulas, porque a importação acha o semestre por ele."""
+        with transaction.atomic():
+            semester = self.lock()
+            previous = semester.snapshot()
+            semester.code = (code or '').strip()
+            semester.start_date, semester.end_date = start_date, end_date
+            require_period(semester)
+            semester.full_clean()
+            if semester.code != previous['codigo'] and semester.is_in_use:
+                raise SemesterInUse(
+                    {'code': f'O semestre {previous["codigo"]} tem aulas no ensalamento e o código não pode ser alterado.'},
+                    code='code_in_use',
+                )
+            semester.check_period_keeps(start_date, end_date)
+            semester.save(update_fields=['code', 'start_date', 'end_date'])
+            AuditLog.objects.record_changes(catalog.SEMESTER, semester.pk, previous, semester.snapshot())
+        self.refresh_from_db()
+
+    def delete_semester(self):
+        """Exclui o semestre sem aulas nem ofertas, com as faixas, e registra a auditoria."""
+        message = f'O semestre {self.code} tem aulas ou solicitações e não pode ser excluído.'
+        with transaction.atomic():
+            semester = self.lock()
+            if semester.is_in_use:
+                raise SemesterInUse(message, code='in_use')
+            AuditLog.objects.record(catalog.DELETE, catalog.SEMESTER, resource_id=semester.pk, old_values=semester.snapshot())
+            try:
+                semester.time_slots.all().delete()
+                semester.delete()
+            except models.ProtectedError as error:
+                raise SemesterInUse(message, code='in_use') from error
 
     def define_period(self, start_date, end_date):
         """Grava o período e devolve se mudou; a auditoria fica no resumo da importação."""
@@ -829,6 +980,17 @@ class TimeSlot(models.Model):
 
     def __str__(self):
         return f'{self.start_time:%H:%M} - {self.end_time:%H:%M}'
+
+    def change_times(self, start_time, end_time):
+        """Troca o início e o fim; recusado quando a faixa tem aula ou passa a se sobrepor a outra."""
+        others = [slot for slot in self.semester.slot_list() if slot != (self.start_time, self.end_time)]
+        if (self.start_time, self.end_time) == (start_time, end_time):
+            return
+        self.semester.change_slots([*others, (start_time, end_time)])
+
+    def delete_slot(self):
+        others = [slot for slot in self.semester.slot_list() if slot != (self.start_time, self.end_time)]
+        self.semester.change_slots(others, field=NON_FIELD_ERRORS)
 
     def clean(self):
         super().clean()

@@ -47,6 +47,7 @@ MENU = (
             ('ENSALAMENTO.VISUALIZAR', 'space_allocation_grid'),
             ('ENSALAMENTO.IMPORTAR', 'space_allocation_import_list'),
         )),
+        MenuItem('Semestres', 'calendar', 'semesters_', (('ENSALAMENTO.VISUALIZAR', 'semesters_list'),)),
         MenuItem('Espaços', 'door-open', 'spaces_', (('ESPACO.VISUALIZAR', 'spaces_list'),)),
         MenuItem('Cursos', 'book-open', 'courses_', (('CURSO.VISUALIZAR', 'courses_list'),)),
         MenuItem('Disciplinas', 'graduation-cap', 'subjects_', (('DISCIPLINA.VISUALIZAR', 'subjects_list'),)),

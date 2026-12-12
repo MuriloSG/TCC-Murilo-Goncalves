@@ -176,7 +176,7 @@ class GridScreenTests(ScreenTestCase):
         response = self.grid(today=date(2027, 3, 1))
         self.assertEqual(response.context['semester_code'], '2027/1')
         self.assertContains(response, '<option value="2026/2">2026/2</option>', html=False)
-        self.assertContains(response, 'Nenhum ensalamento importado no semestre 2027/1.')
+        self.assertContains(response, 'Nenhum ensalamento no semestre 2027/1.')
         self.assertNotContains(response, 'não definido')
         response = self.grid('?semestre=2026/2', today=date(2027, 3, 1))
         self.assertEqual(response.context['semester_code'], '2026/2')
@@ -192,7 +192,7 @@ class GridScreenTests(ScreenTestCase):
         with self.case('sem período, semana típica com aviso'):
             self.without_period()
             response = self.grid(today=date(2026, 10, 7))
-            self.assertContains(response, 'Período do semestre 2026/2 não definido. Informe o início e o fim na próxima importação do semestre.')
+            self.assertContains(response, 'Período do semestre 2026/2 não definido. Informe o início e o fim na <a class="link"')
             self.assertFalse(response.context['week'].is_dated)
             self.assertNotContains(response, 'Próxima semana')
         self.semester.define_period(date(2026, 8, 5), date(2026, 12, 18))

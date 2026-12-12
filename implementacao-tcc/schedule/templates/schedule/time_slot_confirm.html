@@ -1,0 +1,13 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Excluir a faixa {{ target.start_time|time:"H:i" }} às {{ target.end_time|time:"H:i" }}?{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<a href="{% url 'semesters_list' %}">Semestres</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<a href="{% url 'semesters_detail' target.semester_id %}">{{ target.semester.code }}</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">Excluir faixa</span></li>
+{% endblock %}
+
+{% block content %}{% include "schedule/time_slot_confirm_modal.html" %}{% endblock %}

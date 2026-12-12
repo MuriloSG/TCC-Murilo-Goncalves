@@ -7,7 +7,7 @@ Ocupação regular dos espaços pelas aulas de cada semestre. Implementação: a
 | Conceito | Model | Observação |
 |---|---|---|
 | Semestre | `Semester` | Código `AAAA/1` ou `AAAA/2`. Período (`start_date`, `end_date`) opcional, de até 366 dias |
-| Faixa de horário | `TimeSlot` | Início e fim, por semestre, criados pela importação |
+| Faixa de horário | `TimeSlot` | Início e fim, por semestre, criados pela importação ou no modal do semestre |
 | Alocação | `Allocation` | Regra semanal: semestre, turma, disciplina, dia (segunda a sexta), faixa, espaço opcional, docentes opcionais, vigência opcional |
 | Ocorrência | `schedule.occupancy.Occurrence` | A alocação numa data. Calculada, nunca gravada |
 | Exceção | `AllocationException` | Ocorrência cancelada numa data. Único tipo: `CANCELADA` |
@@ -20,12 +20,19 @@ Uma aula de várias faixas seguidas é um bloco de várias alocações, uma por 
 
 Rota `/ensalamento/` (`SpaceAllocationGridView`), permissão `ENSALAMENTO.VISUALIZAR`.
 
-- Filtros: semestre, sala e visualização (semana ou mês). O semestre padrão é o do dia (janeiro a junho = `/1`); as opções são ele e os semestres com alocação. A sala padrão é a primeira em ordem natural (`1/4` antes de `1/10`).
+- Filtros: semestre, sala e visualização (semana ou mês). O semestre padrão é o do dia (janeiro a junho = `/1`); as opções são ele e os semestres com alocação ou com faixas. A Grade mostra todas as faixas do semestre, com ou sem aula. A sala padrão é a primeira em ordem natural (`1/4` antes de `1/10`).
 - Salas listadas: as ativas, com ou sem aula, e as inativas que têm aula no semestre (`timetable.listed_spaces`).
 - Com período definido, a semana é datada e navegável (`semana`, `mes`). Sem período, mostra a semana típica com aviso.
 - A célula reúne as ocorrências do ensalamento e os agendamentos aprovados da Agenda. Duas turmas na mesma faixa com a mesma disciplina e os mesmos docentes são "turmas juntas"; qualquer outra combinação é choque, só sinalizado.
 - Ações por bloco, conforme a permissão: cancelar ocorrência, alterar recorrência, encerrar recorrência, e cadastrar aula numa faixa vazia.
 - "Ver exceções" (`/ensalamento/excecoes/`) lista as ocorrências canceladas. Quem tem `ENSALAMENTO.CANCELAR_OCORRENCIA` vê todas; o docente vê as das próprias aulas.
+
+## Montar o semestre sem planilha
+
+1. **Semestres** (`/semestres/`, `ENSALAMENTO.VISUALIZAR`): lista com período, faixas e aulas de cada semestre.
+2. **Novo semestre** (`SEMESTRE.CRIAR`): modal com código, início, fim e "Copiar as faixas de horário de", que já vem com o semestre mais recente que tem faixas (`Semester.objects.with_slots`). Ao salvar, abre a página do semestre.
+3. **Página do semestre** (`/semestres/<pk>/`): dados do semestre e a tabela de faixas, cada uma com as aulas que a usam. Com `SEMESTRE.EDITAR`: adicionar faixa, editar e excluir faixa sem aula (modal com dois campos de hora) e copiar faixas de outro semestre quando ainda não há faixas. "Abrir na grade" leva ao ensalamento do semestre.
+4. **Cadastrar aula** numa faixa vazia da Grade (`ENSALAMENTO.CRIAR_RECORRENCIA`). Se a turma ou a disciplina não estiverem na lista, o modal aceita **Nova turma** (curso e rótulo, com `TURMA.CRIAR`) e **Nova disciplina** (com `DISCIPLINA.CRIAR`). Nome igual a um existente, sem diferenciar maiúsculas, reaproveita o cadastro. A revisão não grava nada; a confirmação cria turma, disciplina e aula na mesma transação.
 
 ## Operações sobre as aulas
 

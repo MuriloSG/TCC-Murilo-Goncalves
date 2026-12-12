@@ -35,6 +35,7 @@
           <th scope="col">Período</th>
           <th scope="col">Faixas</th>
           <th scope="col">Aulas</th>
+          <th scope="col" class="cell-actions">Ações</th>
         </tr>
       </thead>
       <tbody>
@@ -44,9 +45,17 @@
             <td class="cell-meta" data-label="Período">{% if item.has_period %}{{ item.start_date|date:"SHORT_DATE_FORMAT" }} a {{ item.end_date|date:"SHORT_DATE_FORMAT" }}{% else %}Não definido{% endif %}</td>
             <td class="cell-meta" data-label="Faixas">{{ item.slot_count }}</td>
             <td class="cell-meta" data-label="Aulas">{{ item.lesson_count }}</td>
+            <td class="cell-actions" data-label="Ações">
+              {% row_action "semesters_update" item.pk "Editar" "pencil" when=perms.SEMESTRE.EDITAR as edit %}
+              {% row_action "semesters_delete" item.pk "Excluir semestre" "trash-2" when=item.deletable danger=True as delete %}
+              {% action_list edit as visible %}
+              {% action_list delete item.history_action as more %}
+              {% action_list edit delete item.history_action as compact %}
+              {% include "ui/components/row_actions.html" %}
+            </td>
           </tr>
         {% empty %}
-          {% include "ui/components/empty_row.html" with colspan=4 message="Nenhum semestre cadastrado." %}
+          {% include "ui/components/empty_row.html" with colspan=5 message="Nenhum semestre cadastrado." %}
         {% endfor %}
       </tbody>
     </table>

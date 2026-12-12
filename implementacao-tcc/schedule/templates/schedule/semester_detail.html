@@ -15,9 +15,6 @@
       <h1 class="page-title">Semestre {{ target.code }}</h1>
     </div>
     <div class="page-actions">
-      {% if history %}<a class="btn-secondary" href="{{ history.url }}">{% icon "scroll-text" %}Ver auditoria</a>{% endif %}
-      {% if perms.SEMESTRE.EXCLUIR and not in_use %}<a class="btn-danger" href="{% url 'semesters_delete' target.pk %}" hx-get="{% url 'semesters_delete' target.pk %}" hx-target="#modal">{% icon "trash-2" %}Excluir semestre</a>{% endif %}
-      {% if perms.SEMESTRE.EDITAR %}<a class="btn-secondary" href="{% url 'semesters_update' target.pk %}" hx-get="{% url 'semesters_update' target.pk %}" hx-target="#modal">{% icon "pencil" %}Editar semestre</a>{% endif %}
       {% if slots %}<a class="btn-primary" href="{{ grid_url }}">{% icon "calendar-check" %}Abrir na grade</a>{% endif %}
     </div>
   </div>

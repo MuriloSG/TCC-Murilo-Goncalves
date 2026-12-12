@@ -932,8 +932,18 @@ class SemesterListView(ListView):
 
     def get_queryset(self):
         return Semester.objects.annotate(
-            slot_count=Count('time_slots', distinct=True), lesson_count=Count('allocations', distinct=True),
+            slot_count=Count('time_slots', distinct=True),
+            lesson_count=Count('allocations', distinct=True),
+            offering_count=Count('offerings', distinct=True),
         ).order_by('-code')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        for semester in context['semesters']:
+            semester.deletable = not (semester.lesson_count or semester.offering_count) and user.has_perm(permissions.SEMESTER_DELETE)
+            semester.history_action = audit_history_action(catalog.SEMESTER, semester.pk) if user.has_perm(permissions.AUDIT_VIEW) else None
+        return context
 
 
 class SemesterDetailView(TemplateView):
@@ -949,15 +959,11 @@ class SemesterDetailView(TemplateView):
 
     def get_context_data(self, **kwargs):
         slots = self.target.time_slots.annotate(lesson_count=Count('allocations')).order_by('start_time')
-        user = self.request.user
-        history = audit_history_action(catalog.SEMESTER, self.target.pk) if user.has_perm(permissions.AUDIT_VIEW) else None
         return super().get_context_data(
             target=self.target,
             slots=slots,
-            in_use=self.target.is_in_use,
             can_copy=not slots and Semester.objects.with_slots().exclude(pk=self.target.pk).exists(),
             grid_url=semester_grid_url(self.target.code),
-            history=history,
             **kwargs,
         )
 
@@ -993,6 +999,9 @@ class SemesterUpdateView(SemesterFormView):
     def get_context_data(self, **kwargs):
         return super().get_context_data(in_use=self.target.is_in_use, **kwargs)
 
+    def get_success_url(self):
+        return reverse('semesters_list')
+
     def perform(self, data):
         self.target.update_details(data['code'], data['start_date'], data['end_date'])
         self.saved = self.target
@@ -1006,9 +1015,6 @@ class SemesterDeleteView(ConfirmedActionView):
     template_name = 'schedule/semester_confirm.html'
     modal_template_name = 'schedule/semester_confirm_modal.html'
     success_url = reverse_lazy('semesters_list')
-
-    def get_failure_url(self):
-        return reverse('semesters_detail', args=[self.target.pk])
 
     def perform(self):
         self.target.delete_semester()

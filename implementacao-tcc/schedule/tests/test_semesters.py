@@ -119,7 +119,7 @@ class SemesterScreenTests(SemesterTestCase):
             response = self.client.post(reverse('semesters_update', args=[self.semester.pk]), {
                 'code': '2027/1', 'start_date': '2027-02-01', 'end_date': '2027-07-02',
             })
-            self.assertRedirects(response, detail, fetch_redirect_response=False)
+            self.assertRedirects(response, reverse('semesters_list'), fetch_redirect_response=False)
             self.client.post(reverse('semesters_slot_update', args=[slot.pk]), {'start_time': '07:10', 'end_time': '07:50'})
             self.client.post(reverse('semesters_slot_delete', args=[self.slot(time(8, 40)).pk]))
             self.assertEqual(self.semester.slot_list(), [(time(7, 10), time(7, 50)), SLOTS[1]])
@@ -127,9 +127,8 @@ class SemesterScreenTests(SemesterTestCase):
             self.assertFalse(Semester.objects.exists())
         with self.case('com aula, a faixa e o semestre ficam sem ações de excluir'):
             self.with_lesson()
-            page = self.client.get(detail)
-            self.assertNotContains(page, 'Excluir semestre')
-            self.assertNotContains(page, reverse('semesters_slot_update', args=[slot.pk]))
+            self.assertNotContains(self.client.get(reverse('semesters_list')), delete)
+            self.assertNotContains(self.client.get(detail), reverse('semesters_slot_update', args=[slot.pk]))
             self.client.post(delete)
             self.assertTrue(Semester.objects.exists())
         with self.case('sem permissão'):

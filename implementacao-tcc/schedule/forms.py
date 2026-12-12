@@ -1,6 +1,7 @@
 from datetime import time
 
 from django import forms
+from django.urls import reverse
 from django.db.models import Q
 
 from schedule.models import (
@@ -366,34 +367,14 @@ class RecurrenceCreateForm(forms.Form):
     turma = forms.ModelChoiceField(
         label='Turma',
         queryset=ClassGroup.objects.none(),
-        required=False,
         empty_label='Escolha a turma',
         widget=forms.Select(attrs={'class': 'input'}),
-    )
-    novo_curso = forms.ModelChoiceField(
-        label='Curso da nova turma',
-        queryset=Course.objects.none(),
-        required=False,
-        empty_label='Escolha o curso',
-        help_text='Só se a turma não estiver na lista.',
-        widget=forms.Select(attrs={'class': 'input'}),
-    )
-    nova_turma = forms.CharField(
-        label='Nova turma', max_length=100, required=False,
-        help_text='Rótulo da turma nova, como 1º ano A.',
-        widget=forms.TextInput(attrs={'autocomplete': 'off'}),
     )
     disciplina = forms.ModelChoiceField(
         label='Disciplina',
         queryset=Subject.objects.none(),
-        required=False,
         empty_label='Escolha a disciplina',
         widget=forms.Select(attrs={'class': 'input'}),
-    )
-    nova_disciplina = forms.CharField(
-        label='Nova disciplina', max_length=200, required=False,
-        help_text='Só se a disciplina não estiver na lista.',
-        widget=forms.TextInput(attrs={'autocomplete': 'off'}),
     )
     docentes = forms.ModelMultipleChoiceField(
         label='Docentes',
@@ -425,12 +406,9 @@ class RecurrenceCreateForm(forms.Form):
     def __init__(self, *args, semester=None, can_create_group=False, can_create_subject=False, **kwargs):
         super().__init__(*args, **kwargs)
         if can_create_group:
-            self.fields['novo_curso'].queryset = Course.objects.order_by('name')
-            self.fields['novo_curso'].label_from_instance = lambda course: course.name
-        else:
-            del self.fields['novo_curso'], self.fields['nova_turma']
-        if not can_create_subject:
-            del self.fields['nova_disciplina']
+            self.fields['turma'].quick_create = {'url': reverse('class_groups_create'), 'label': 'Cadastrar turma'}
+        if can_create_subject:
+            self.fields['disciplina'].quick_create = {'url': reverse('subjects_create'), 'label': 'Cadastrar disciplina'}
         slots = sorted(TimeSlot.objects.filter(semester=semester), key=lambda slot: slot.start_time)
         self.fields['horario'].choices = [
             (f'{slot.start_time:%H:%M}', f'A partir das {slot.start_time:%H:%M}') for slot in slots
@@ -442,26 +420,6 @@ class RecurrenceCreateForm(forms.Form):
         self.fields['disciplina'].label_from_instance = lambda subject: subject.name
         self.fields['espaco'].queryset = Space.objects.filter(is_active=True).order_by('name')
         self.fields['espaco'].label_from_instance = lambda space: space.name
-
-    def clean(self):
-        """Escolher na lista ou informar a nova: exatamente uma das duas, para turma e para disciplina."""
-        data = super().clean()
-        new_group = (data.get('nova_turma') or '').strip()
-        if data.get('turma') and (new_group or data.get('novo_curso')):
-            self.add_error('nova_turma', 'Escolha a turma na lista ou informe uma nova, não as duas.')
-        elif not data.get('turma') and not new_group:
-            self.add_error('turma', 'Escolha a turma.' if 'nova_turma' not in self.fields else 'Escolha a turma ou informe uma nova.')
-        elif new_group and not data.get('novo_curso'):
-            self.add_error('novo_curso', 'Escolha o curso da nova turma.')
-        new_subject = (data.get('nova_disciplina') or '').strip()
-        if data.get('disciplina') and new_subject:
-            self.add_error('nova_disciplina', 'Escolha a disciplina na lista ou informe uma nova, não as duas.')
-        elif not data.get('disciplina') and not new_subject:
-            self.add_error(
-                'disciplina',
-                'Escolha a disciplina.' if 'nova_disciplina' not in self.fields else 'Escolha a disciplina ou informe uma nova.',
-            )
-        return data
 
     def clean_horario(self):
         hours, minutes = self.cleaned_data['horario'].split(':')

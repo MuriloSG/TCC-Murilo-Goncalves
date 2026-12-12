@@ -11,11 +11,13 @@
   <link rel="stylesheet" href="{% static 'ui/css/app.css' %}">
   <script src="{% static 'ui/js/htmx.min.js' %}" defer></script>
   <script src="{% static 'ui/js/modal.js' %}" defer></script>
+  <script src="{% static 'ui/js/tooltip.js' %}" defer></script>
   <script src="{% static 'ui/js/menu.js' %}" defer></script>
   <script src="{% static 'ui/js/notifications.js' %}" defer></script>
   <script src="{% static 'ui/js/sidebar.js' %}" defer></script>
   <script src="{% static 'ui/js/checklist.js' %}" defer></script>
   <script src="{% static 'ui/js/select.js' %}" defer></script>
+  <script src="{% static 'ui/js/quick-create.js' %}" defer></script>
   <script src="{% static 'ui/js/reveal.js' %}" defer></script>
   <script src="{% static 'ui/js/password.js' %}" defer></script>
   <script src="{% static 'ui/js/counter.js' %}" defer></script>
@@ -31,6 +33,7 @@
 <body{% block body_attributes %}{% endblock %}>
   {% block body %}{% endblock %}
   <div id="modal"></div>
+  <div id="submodal"></div>
   {% include "ui/loading.html" %}
 </body>
 </html>

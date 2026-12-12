@@ -1,0 +1,70 @@
+(function () {
+  "use strict";
+
+  // A dica é posicionada em relação à tela, para não ser cortada por modal, tabela ou outro contêiner com rolagem.
+  // Fica acima do elemento e passa para baixo quando não há espaço; nunca sai pelas laterais.
+  var GAP = 4;
+  var EDGE = 8;
+
+  function tipOf(target) {
+    var host = target.closest && target.closest("a, button, [tabindex], .hint, .icon-btn");
+    if (!host) {
+      return null;
+    }
+    var tip = host.querySelector(":scope > .tip");
+    return tip ? { host: host, tip: tip } : null;
+  }
+
+  function place(pair) {
+    var tip = pair.tip;
+    var box = pair.host.getBoundingClientRect();
+    tip.style.position = "fixed";
+    tip.style.translate = "none";
+    tip.style.bottom = "auto";
+    tip.style.left = "0px";
+    tip.style.top = "0px";
+    var width = tip.offsetWidth;
+    var height = tip.offsetHeight;
+    var below = tip.classList.contains("is-below") || tip.classList.contains("tip-below");
+    var top = below ? box.bottom + GAP : box.top - height - GAP;
+    if (!below && top < EDGE) {
+      top = box.bottom + GAP;
+    } else if (below && top + height > window.innerHeight - EDGE) {
+      top = box.top - height - GAP;
+    }
+    var left = box.left + box.width / 2 - width / 2;
+    left = Math.max(EDGE, Math.min(left, window.innerWidth - width - EDGE));
+    tip.style.top = top + "px";
+    tip.style.left = left + "px";
+  }
+
+  function reset(pair) {
+    ["position", "translate", "bottom", "left", "top"].forEach(function (prop) {
+      pair.tip.style.removeProperty(prop);
+    });
+  }
+
+  function show(event) {
+    var pair = tipOf(event.target);
+    if (pair) {
+      place(pair);
+    }
+  }
+
+  function hide(event) {
+    var pair = tipOf(event.target);
+    if (pair && !pair.host.contains(event.relatedTarget)) {
+      reset(pair);
+    }
+  }
+
+  document.addEventListener("mouseover", show);
+  document.addEventListener("focusin", show);
+  document.addEventListener("mouseout", hide);
+  document.addEventListener("focusout", hide);
+  document.addEventListener("scroll", function () {
+    document.querySelectorAll('.tip[style*="fixed"]').forEach(function (tip) {
+      reset({ tip: tip });
+    });
+  }, true);
+})();

@@ -258,6 +258,12 @@
   };
 
   State.prototype.open = function () {
+    var current = this;
+    openStates().forEach(function (state) {
+      if (state !== current) {
+        state.close(false);
+      }
+    });
     this.liftModal();
     this.panel.hidden = false;
     this.trigger.setAttribute("aria-expanded", "true");

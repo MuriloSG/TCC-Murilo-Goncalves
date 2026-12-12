@@ -1,7 +1,12 @@
 (function () {
   "use strict";
 
-  var opener = null;
+  var CONTAINERS = ["modal", "submodal"];
+  var openers = {};
+
+  function isContainer(element) {
+    return !!element && CONTAINERS.indexOf(element.id) !== -1;
+  }
 
   var FOCUSABLE = "a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])";
 
@@ -48,13 +53,14 @@
       window.location.assign(event.detail.requestConfig.path);
       return;
     }
-    replacing = event.detail.target.id === "modal" && !!event.detail.target.querySelector("dialog[open]");
+    replacing = isContainer(event.detail.target) && !!event.detail.target.querySelector("dialog[open]");
   });
 
   document.addEventListener("htmx:beforeRequest", function (event) {
-    var container = document.getElementById("modal");
-    if (event.detail.target === container && !container.contains(event.detail.elt) && event.detail.elt !== document.body) {
-      opener = event.detail.elt;
+    var container = event.detail.target;
+    if (isContainer(container) && !container.contains(event.detail.elt) && event.detail.elt !== document.body) {
+      var opener = event.detail.elt;
+      openers[container.id] = opener;
       var menu = opener.closest("details[open]");
       if (menu) {
         menu.removeAttribute("open");
@@ -64,7 +70,7 @@
 
   document.addEventListener("htmx:afterSwap", function (event) {
     var container = event.detail.target;
-    if (container.id !== "modal") {
+    if (!isContainer(container)) {
       return;
     }
     var dialog = container.querySelector("dialog");
@@ -92,10 +98,11 @@
         return;
       }
       container.replaceChildren();
+      var opener = openers[container.id];
       if (opener && document.contains(opener)) {
         focusTarget(opener).focus();
       }
-      opener = null;
+      openers[container.id] = null;
     });
     dialog.showModal();
     var field = dialog.querySelector('[aria-invalid="true"]') ||

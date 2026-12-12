@@ -17,6 +17,11 @@
       <div class="control control-password">{% if icon %}{% icon icon %}{% endif %}{{ field }}<button type="button" class="password-toggle" data-password-toggle aria-controls="{{ field.id_for_label }}" aria-pressed="false" aria-label="Mostrar senha" hidden>{% icon "eye" "size-5 icon-show" %}{% icon "eye-off" "size-5 icon-hide" %}</button></div>
     {% elif icon %}
       <div class="control">{% icon icon %}{{ field }}</div>
+    {% elif field.field.quick_create %}
+      <div class="select-with-action">
+        {% include "ui/components/select.html" %}
+        <button class="icon-btn" type="button" hx-get="{{ field.field.quick_create.url }}?campo={{ field.html_name }}" hx-target="#submodal" aria-label="{{ field.field.quick_create.label }}" data-quick-create>{% icon "plus" %}<span class="tip" role="tooltip">{{ field.field.quick_create.label }}</span></button>
+      </div>
     {% elif field.widget_type == "select" or field.widget_type == "selectmultiple" %}
       {% include "ui/components/select.html" %}
     {% else %}

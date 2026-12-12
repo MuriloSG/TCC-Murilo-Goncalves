@@ -6,7 +6,6 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db import transaction
 from django.db.models import Count
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_list_or_404, get_object_or_404
@@ -69,7 +68,7 @@ from schedule.models import (
 from schedule.spaces import CREATE, INACTIVE, REACTIVATE, SIMILAR, classify_import, decision_permissions, options_of
 from schedule.imports import SpaceAllocationImport, concluded_message
 from ui.pagination import paginate
-from ui.views import ModalView
+from ui.views import ModalView, QuickCreateMixin
 from schedule.occupancy import occupancy
 from schedule.timetable import (
     current_semester_code,
@@ -478,31 +477,13 @@ class RecurrenceCreateView(PlannedOperationView):
             'teachers': list(data['docentes']),
         }
 
-    def with_new_records(self, data):
-        """Cadastra a turma e a disciplina novas informadas no modal; chamado dentro da transação."""
-        data = dict(data)
-        if not data.get('turma') and data.get('nova_turma'):
-            label = data['nova_turma'].strip()
-            data['turma'] = (
-                ClassGroup.objects.filter(course=data['novo_curso'], label__iexact=label).first()
-                or ClassGroup.objects.register(data['novo_curso'], label)
-            )
-        if not data.get('disciplina') and data.get('nova_disciplina'):
-            name = data['nova_disciplina'].strip()
-            data['disciplina'] = Subject.objects.filter(name__iexact=name).first() or Subject.objects.register(name)
-        return data
-
     def form_valid(self, form):
+        data = form.cleaned_data
         try:
-            with transaction.atomic():
-                data = self.with_new_records(form.cleaned_data)
-                if not self.is_confirmed:
-                    plan = Allocation.objects.plan_creation(**self.arguments(data))
-                    response = self.render_summary(form, plan)
-                    response.render()
-                    transaction.set_rollback(True)
-                    return response
-                self.plan = Allocation.objects.create_recurrence(**self.arguments(data))
+            if not self.is_confirmed:
+                plan = Allocation.objects.plan_creation(**self.arguments(data))
+                return self.render_summary(form, plan)
+            self.plan = Allocation.objects.create_recurrence(**self.arguments(data))
         except ValidationError as error:
             add_operation_error(form, error)
             return self.form_invalid(form)
@@ -1227,14 +1208,18 @@ class SubjectFormView(OperationFormView):
     form_class = SubjectForm
 
 
-class SubjectCreateView(SubjectFormView):
+class SubjectCreateView(QuickCreateMixin, SubjectFormView):
     permission_required = permissions.SUBJECT_CREATE
     title = 'Cadastrar disciplina'
     submit_label = 'Cadastrar'
 
     def perform(self, data):
         subject = Subject.objects.register(data['name'])
-        messages.success(self.request, f'Disciplina {subject.name} cadastrada.')
+        self.announce_success(f'Disciplina {subject.name} cadastrada.')
+        return subject
+
+    def quick_label(self, created):
+        return created.name
 
 
 class SubjectUpdateView(SubjectFormView):
@@ -1280,14 +1265,15 @@ class ClassGroupFormView(OperationFormView):
     form_class = ClassGroupForm
 
 
-class ClassGroupCreateView(ClassGroupFormView):
+class ClassGroupCreateView(QuickCreateMixin, ClassGroupFormView):
     permission_required = permissions.CLASS_GROUP_CREATE
     title = 'Cadastrar turma'
     submit_label = 'Cadastrar'
 
     def perform(self, data):
         group = ClassGroup.objects.register(data['course'], data['label'])
-        messages.success(self.request, f'Turma {group.label} de {group.course.name} cadastrada.')
+        self.announce_success(f'Turma {group.label} de {group.course.name} cadastrada.')
+        return group
 
 
 class ClassGroupUpdateView(ClassGroupFormView):

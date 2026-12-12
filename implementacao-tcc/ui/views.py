@@ -3,6 +3,8 @@
 import json
 from urllib.parse import urlsplit
 
+from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.views.generic.base import TemplateResponseMixin, View
 from django_htmx.http import HttpResponseClientRedirect
@@ -45,6 +47,45 @@ class ModalView(TemplateResponseMixin, View):
 
     def form_valid(self, form):
         return self.redirect_to(self.get_success_url())
+
+
+
+class QuickCreateMixin:
+    """Cadastro aberto por cima de outro modal (`?campo=`): ao salvar, devolve a opção criada ao select do modal de baixo."""
+
+    quick_template_name = 'ui/components/quick_modal.html'
+
+    @property
+    def quick_field(self):
+        return self.request.GET.get('campo', '') if self.request.htmx else ''
+
+    def get_template_names(self):
+        if self.quick_field:
+            return [self.quick_template_name]
+        return super().get_template_names()
+
+    def announce_success(self, message):
+        if not self.quick_field:
+            messages.success(self.request, message)
+
+    def form_valid(self, form):
+        if not self.quick_field:
+            return super().form_valid(form)
+        from accounts.utils import add_operation_error
+
+        try:
+            created = self.perform(form.cleaned_data)
+        except ValidationError as error:
+            add_operation_error(form, error)
+            return self.form_invalid(form)
+        response = HttpResponse(status=204)
+        response['HX-Trigger'] = json.dumps(
+            {'quick-created': {'campo': self.quick_field, 'valor': str(created.pk), 'rotulo': self.quick_label(created)}},
+        )
+        return response
+
+    def quick_label(self, created):
+        return str(created)
 
 
 class OptionsView(View):

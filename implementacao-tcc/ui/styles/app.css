@@ -869,6 +869,20 @@
     min-width: 0;
   }
 
+  .select-with-action {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-2);
+    & > .select {
+      flex: 1;
+    }
+    & > .icon-btn {
+      flex: none;
+      border: 1px solid var(--color-control-border);
+      color: var(--color-text);
+    }
+  }
+
   .select-trigger {
     display: flex;
     align-items: center;
@@ -4173,9 +4187,15 @@
     color: var(--color-text);
   }
 
+  html:has(dialog.modal[open]) {
+    overflow: hidden;
+  }
+
   dialog.modal {
+    overscroll-behavior: contain;
     max-height: calc(100dvh - var(--spacing-12));
     margin: auto;
+    overflow-x: hidden;
     overflow-y: auto;
     border: 0;
     box-shadow: var(--shadow-overlay);
@@ -4229,6 +4249,26 @@
   .modal-page,
   dialog.modal-wide {
     max-width: var(--container-modal-wide);
+  }
+
+  dialog.modal-quick {
+    max-width: 26rem;
+
+    & .modal-head {
+      padding: var(--spacing-4) var(--spacing-5) var(--spacing-3);
+    }
+    & .modal-title {
+      font-size: var(--text-lg);
+      line-height: var(--text-lg--line-height);
+    }
+    & .modal-body {
+      gap: var(--spacing-4);
+      padding: 0 var(--spacing-5) var(--spacing-4);
+    }
+    & .modal-foot {
+      padding: 0 var(--spacing-5) var(--spacing-5);
+      border-top: 0;
+    }
   }
 
   dialog.modal .modal-foot {

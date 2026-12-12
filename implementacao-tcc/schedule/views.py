@@ -1,13 +1,14 @@
 """Grade, importação e cadastro de espaços do ensalamento; as permissões são conferidas de novo no model."""
 
 from dataclasses import replace
+import json
 from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_list_or_404, get_object_or_404
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -51,7 +52,9 @@ from schedule.forms import (
     SubjectForm,
 )
 from schedule.models import (
+    consecutive_slots,
     SPACE_PERMISSION_MESSAGE,
+    WEEKDAY_ORDER,
     Allocation,
     AllocationException,
     ClassGroup,
@@ -69,8 +72,10 @@ from schedule.spaces import CREATE, INACTIVE, REACTIVATE, SIMILAR, classify_impo
 from schedule.imports import SpaceAllocationImport, concluded_message
 from ui.pagination import paginate
 from ui.views import ModalView, QuickCreateMixin
-from schedule.occupancy import occupancy
+from schedule.occupancy import class_group_occurrences, occupancy
 from schedule.timetable import (
+    Week,
+    counted,
     current_semester_code,
     month_reference,
     occupation_text,
@@ -126,11 +131,21 @@ class SpaceAllocationImportTemplateView(ImportTemplateView):
     screens = SPACE_ALLOCATION_IMPORT_SCREENS
 
 
+BY_SPACE, BY_GROUP = 'sala', 'turma'
+
+
 class SpaceAllocationGridView(TemplateView):
     """Grade da semana de uma sala, com semestre e sala padrão quando a URL não serve."""
 
     permission_required = permissions.SPACE_ALLOCATION_VIEW
     template_name = 'schedule/grid.html'
+
+    @staticmethod
+    def occurrences(space, group, start, end):
+        """Aulas da turma escolhida ou tudo o que ocupa a sala no intervalo."""
+        if group is not None:
+            return class_group_occurrences(group, start, end)
+        return occupancy(space, start, end) if space else []
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -144,6 +159,10 @@ class SpaceAllocationGridView(TemplateView):
         spaces = spaces_of(semester)
         chosen = (self.request.GET.get('sala') or '').casefold()
         space = next((option for option in spaces if option.name.casefold() == chosen), spaces[0] if spaces else None)
+        groups = list(ClassGroup.objects.select_related('course').order_by('course__name', 'label'))
+        by_group = self.request.GET.get('por') == BY_GROUP
+        group_pk = self.request.GET.get('turma') or ''
+        group = next((item for item in groups if str(item.pk) == group_pk), groups[0] if groups else None) if by_group else None
         view = MONTH_VIEW if self.request.GET.get('visao') == MONTH_VIEW else WEEK_VIEW
         chosen_week = parse_date(self.request.GET.get('semana'))
         chosen_month = parse_month(self.request.GET.get('mes'))
@@ -151,21 +170,23 @@ class SpaceAllocationGridView(TemplateView):
         if dated and view == MONTH_VIEW:
             first = month_start(semester, chosen_month or chosen_week, today)
             month_end = (first.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-            occurrences = occupancy(space, first, month_end) if space else []
-            week = dated_space_month(semester, space, first, today, occurrences, by_overlap=True)
+            occurrences = self.occurrences(space, group, first, month_end)
+            week = dated_space_month(semester, group or space, first, today, occurrences, by_overlap=True)
         elif dated:
             reference = chosen_week or (month_reference(semester, chosen_month, today) if chosen_month else None)
             start = week_start(semester, reference, today)
-            occurrences = occupancy(space, start, start + timedelta(days=4)) if space else []
-            week = dated_space_week(semester, space, start, today, occurrences, by_overlap=True)
+            occurrences = self.occurrences(space, group, start, start + timedelta(days=4))
+            week = dated_space_week(semester, group or space, start, today, occurrences, by_overlap=True)
         else:
             view = WEEK_VIEW
-            week = space_week(semester, space, today)
+            week = Week() if group else space_week(semester, space, today)
         grid_url = reverse('space_allocation_grid')
         is_month = view == MONTH_VIEW
 
         def grid_link(target, day=None, fragment=''):
             query = {'semestre': code, 'sala': space.name if space else ''}
+            if group:
+                query |= {'por': BY_GROUP, 'turma': group.pk}
             if target == MONTH_VIEW:
                 query['visao'] = MONTH_VIEW
                 if day is not None:
@@ -179,6 +200,7 @@ class SpaceAllocationGridView(TemplateView):
             is_month=is_month,
             semester_code=code,
             space=space,
+            group=group,
             semester=semester,
             period_missing=semester is not None and not semester.has_period,
             filter_form=GridFilterForm(
@@ -188,9 +210,12 @@ class SpaceAllocationGridView(TemplateView):
                     'visao': view,
                     'semana': week.start.isoformat() if week.start and not is_month else '',
                     'mes': f'{week.start:%Y-%m}' if week.start and is_month else '',
+                    'por': BY_GROUP if group else BY_SPACE,
+                    'turma': group.pk if group else '',
                 },
                 semesters=codes,
                 spaces=spaces,
+                groups=groups,
             ),
             grid_url=grid_url,
             previous_url=grid_link(view, week.previous) if week.previous else None,
@@ -203,7 +228,7 @@ class SpaceAllocationGridView(TemplateView):
             with_cancel_actions(week, self.request.user)
             with_change_actions(week, self.request.user, today)
             with_end_actions(week, self.request.user, today)
-            context['create_url'] = create_url(self.request.user, code, space)
+            context['create_url'] = create_url(self.request.user, code, None if group else space, group)
             with_create_actions(week, self.request.user, today)
         return context
 
@@ -264,13 +289,15 @@ def with_change_actions(week, user, today):
             ]
 
 
-def create_url(user, code, space):
-    """Cadastro de aula com o semestre e a sala da Grade, ou None sem a permissão."""
+def create_url(user, code, space, group=None):
+    """Cadastro de aula com o semestre e a sala ou a turma da Grade, ou None sem a permissão."""
     if not user.has_perm(permissions.SPACE_ALLOCATION_CREATE_RECURRENCE):
         return None
     query = {'semestre': code}
     if space:
         query['sala'] = space.name
+    if group:
+        query['turma'] = group.pk
     return f"{reverse('space_allocation_recurrence_create')}?{urlencode(query)}"
 
 
@@ -291,7 +318,7 @@ class PlannedOperationView(OperationFormView):
     def is_confirmed(self):
         return self.request.POST.get('confirmar') == '1'
 
-    def render_summary(self, form, plan):
+    def render_summary(self, form, plan, **extra):
         hidden = [
             (name, value)
             for name in form.fields
@@ -301,7 +328,7 @@ class PlannedOperationView(OperationFormView):
         return self.response_class(
             request=self.request,
             template=[template],
-            context=self.get_context_data(form=form, plan=plan, hidden=hidden, summary=True),
+            context=self.get_context_data(form=form, plan=plan, hidden=hidden, summary=True, **extra),
             using=self.template_engine,
         )
 
@@ -405,6 +432,55 @@ class RecurrenceChangeView(PlannedOperationView):
             return HttpResponseClientRedirect(self.get_success_url())
         return self.redirect_to(self.get_success_url())
 
+def next_free_slot(semester, space, day, start_time):
+    """Próxima faixa sem aula da sala na mesma semana, depois do horário cadastrado, ou None."""
+    if space is None:
+        return None
+    slots = sorted(semester.time_slots.all(), key=lambda slot: slot.start_time)
+    lessons = list(Allocation.objects.filter(semester=semester, space=space).select_related('semester', 'time_slot'))
+    monday = day - timedelta(days=day.weekday())
+    for offset in range(day.weekday(), len(WEEKDAY_ORDER)):
+        current = monday + timedelta(days=offset)
+        for slot in slots:
+            if current == day and slot.start_time <= start_time:
+                continue
+            taken = any(
+                lesson.time_slot.start_time < slot.end_time and lesson.time_slot.end_time > slot.start_time
+                and lesson.occurs_on(current)
+                for lesson in lessons
+            )
+            if not taken and semester.contains(current):
+                return current, slot.start_time
+    return None
+
+
+FREE_SPACES_SHOWN = 5
+
+
+def free_spaces(semester, data):
+    """Até cinco salas ativas sem aula nos dias e horários pedidos; o cadastro confere de novo ao gravar."""
+    slots = consecutive_slots(semester, data['horario'], data['duracao']) or []
+    if not slots:
+        return []
+    start, end = slots[0].start_time, slots[-1].end_time
+    last = data['fim'] or semester.end_date
+    taken = set()
+    for lesson in Allocation.objects.filter(
+        semester=semester, weekday__in=data['dias'], space__isnull=False,
+        time_slot__start_time__lt=end, time_slot__end_time__gt=start,
+    ).select_related('semester'):
+        if (lesson.valid_until is None or lesson.valid_until >= data['data']) and (
+            lesson.valid_from is None or lesson.valid_from <= last
+        ):
+            taken.add(lesson.space_id)
+    chosen = data['espaco'].pk if data['espaco'] else None
+    spaces = [
+        space for space in Space.objects.filter(is_active=True).exclude(pk__in=taken)
+        if space.pk != chosen
+    ]
+    return sorted(spaces, key=natural_key)[:FREE_SPACES_SHOWN]
+
+
 class RecurrenceCreateView(PlannedOperationView):
     """Cadastra uma aula recorrente; semestre inexistente ou sem período responde 404."""
 
@@ -414,8 +490,12 @@ class RecurrenceCreateView(PlannedOperationView):
     summary_template_name = 'schedule/recurrence_create_summary.html'
     form_class = RecurrenceCreateForm
     title = 'Cadastrar aula'
-    submit_label = 'Revisar cadastro'
+    submit_label = 'Cadastrar aula'
     section_title = 'Ensalamento'
+
+    @property
+    def continues(self):
+        return self.request.POST.get('continuar') == '1'
 
     def setup(self, request, *args, **kwargs):
         super().setup(request, *args, **kwargs)
@@ -434,7 +514,7 @@ class RecurrenceCreateView(PlannedOperationView):
         return f"{reverse('space_allocation_grid')}?{urlencode(query)}"
 
     def get_success_url(self):
-        return self.grid_url(self.plan.cut)
+        return self.grid_url(min(plan.cut for plan in self.plans))
 
     def get_close_url(self):
         return self.grid_url(self.day)
@@ -448,26 +528,45 @@ class RecurrenceCreateView(PlannedOperationView):
         }
 
     def get_initial(self):
+        weekday = WEEKDAY_ORDER[self.day.weekday()] if self.day and self.day.weekday() < len(WEEKDAY_ORDER) else None
         return {
             'data': self.day,
+            'dias': [weekday] if weekday else [],
             'horario': self.request.GET.get('horario'),
+            'turma': self.request.GET.get('turma'),
+            'docentes': self.request.GET.getlist('docente'),
             'espaco': self.space.pk if self.space else None,
             'duracao': 1,
         }
 
+    suggestions = ()
+
     def get_context_data(self, **kwargs):
         return super().get_context_data(
             semester=self.semester,
+            free_spaces=self.suggestions,
             section_title=self.section_title,
             section_url=self.get_close_url(),
             **kwargs,
         )
+
+    def next_url(self, data):
+        """O mesmo modal na próxima faixa livre da sala, com a turma e os docentes de antes."""
+        found = next_free_slot(self.semester, data['espaco'], data['data'], data['horario'])
+        query = [('semestre', self.semester.code), ('turma', data['turma'].pk)]
+        query += [('docente', teacher.pk) for teacher in data['docentes']]
+        if data['espaco'] is not None:
+            query.append(('sala', data['espaco'].name))
+        if found is not None:
+            query += [('data', found[0].isoformat()), ('horario', f'{found[1]:%H:%M}')]
+        return f"{reverse('space_allocation_recurrence_create')}?{urlencode(query)}"
 
     def arguments(self, data):
         return {
             'semester': self.semester,
             'class_group': data['turma'],
             'subject': data['disciplina'],
+            'weekdays': data['dias'],
             'start': data['data'],
             'end': data['fim'],
             'executor': self.request.user,
@@ -481,17 +580,26 @@ class RecurrenceCreateView(PlannedOperationView):
         data = form.cleaned_data
         try:
             if not self.is_confirmed:
-                plan = Allocation.objects.plan_creation(**self.arguments(data))
-                return self.render_summary(form, plan)
-            self.plan = Allocation.objects.create_recurrence(**self.arguments(data))
+                plans = Allocation.objects.plan_creations(**self.arguments(data))
+                if data['espaco'] is None:
+                    return self.render_summary(form, plans[0], plans=plans, continues=self.continues)
+            self.plans = Allocation.objects.create_recurrences(**self.arguments(data))
         except ValidationError as error:
             add_operation_error(form, error)
+            if getattr(error, 'code', None) == 'conflict':
+                self.suggestions = free_spaces(self.semester, data)
             return self.form_invalid(form)
+        days = len(self.plans)
         messages.success(
             self.request,
-            f'Aula de {data["disciplina"].name} cadastrada a partir de '
-            f'{date_format(self.plan.cut, "SHORT_DATE_FORMAT")}.',
+            f'Aula de {data["disciplina"].name} cadastrada'
+            f'{f" em {days} dias da semana" if days > 1 else ""} a partir de '
+            f'{date_format(min(plan.cut for plan in self.plans), "SHORT_DATE_FORMAT")}.',
         )
+        if self.continues and self.request.htmx:
+            response = HttpResponse()
+            response['HX-Location'] = json.dumps({'path': self.next_url(data), 'target': '#modal', 'push': 'false'})
+            return response
         if self.request.htmx:
             return HttpResponseClientRedirect(self.get_success_url())
         return self.redirect_to(self.get_success_url())
@@ -949,6 +1057,19 @@ class SemesterDetailView(TemplateView):
         )
 
 
+def copy_summary(result):
+    """Frase das aulas copiadas, com o que ficou de fora e o que perdeu o espaço."""
+    if result is None:
+        return ''
+    text = f' {counted(result["copiadas"], "aula copiada", "aulas copiadas")}'
+    notes = []
+    if result['sem_faixa']:
+        notes.append(f'{counted(result["sem_faixa"], "aula ficou", "aulas ficaram")} de fora por não ter faixa com o mesmo horário')
+    if result['sem_espaco']:
+        notes.append(f'{counted(result["sem_espaco"], "aula ficou", "aulas ficaram")} sem espaço porque o espaço foi desativado')
+    return text + ('; ' + '; '.join(notes) if notes else '') + '.'
+
+
 class SemesterFormView(OperationFormView):
     audit_resource = catalog.SEMESTER
     model = Semester
@@ -968,9 +1089,17 @@ class SemesterCreateView(SemesterFormView):
     title = 'Novo semestre'
     submit_label = 'Criar semestre'
 
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {
+            'can_copy_lessons': self.request.user.has_perm(permissions.SPACE_ALLOCATION_CREATE_RECURRENCE),
+        }
+
     def perform(self, data):
-        self.saved = Semester.objects.register(data['code'], data['start_date'], data['end_date'], data.get('origem'))
-        messages.success(self.request, f'Semestre {self.saved.code} criado.')
+        self.saved = Semester.objects.register(
+            data['code'], data['start_date'], data['end_date'], data.get('origem'),
+            copy_lessons=data.get('copiar_aulas', False), executor=self.request.user,
+        )
+        messages.success(self.request, f'Semestre {self.saved.code} criado.{copy_summary(self.saved.copy_result)}')
 
 
 class SemesterUpdateView(SemesterFormView):

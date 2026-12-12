@@ -89,6 +89,7 @@ class CreateTestCase(IsolatedCasesMixin, TestCase):
             'disciplina': self.chemistry.pk,
             'docentes': [self.erica.pk],
             'espaco': self.free_room.pk,
+            'dias': ['TERCA'],
             'data': TUESDAY.isoformat(),
             'fim': '',
             'horario': '13:20',
@@ -202,18 +203,33 @@ class CreateScreenTests(CreateTestCase):
         response = self.client.get(self.url(sala='Sala 9', data=TUESDAY.isoformat(), horario='13:20'))
         self.assertContains(response, TUESDAY.isoformat())
         self.assertContains(response, 'Cadastrar aula')
-        response = self.client.post(self.url(), self.payload())
-        self.assertContains(response, 'Química Orgânica')
-        self.assertContains(response, 'confirmar')
-        self.assertFalse(self.created().exists())
-        response = self.client.post(self.url(), self.payload() | {'espaco': self.room.pk, 'horario': '10:00', 'confirmar': '1'})
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Cálculo III')
-        self.assertFalse(self.created().exists())
-        response = self.client.post(self.url(), self.payload() | {'confirmar': '1'})
-        self.assertTrue(self.created().exists())
-        self.assertEqual(response.status_code, 302)
-        self.assertIn(GRID, response['Location'])
+        with self.case('sem espaço, mostra o resumo antes de gravar'):
+            response = self.client.post(self.url(), self.payload(espaco=''))
+            self.assertContains(response, 'Química Orgânica')
+            self.assertContains(response, 'sem espaço')
+            self.assertFalse(self.created().exists())
+        with self.case('o choque com outra aula recusa sem gravar'):
+            response = self.client.post(self.url(), self.payload(espaco=self.room.pk, horario='10:00'))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'Cálculo III')
+            self.assertContains(response, f'data-value="{self.free_room.pk}"')
+            self.assertFalse(self.created().exists())
+        with self.case('com espaço e sem choque, grava direto em todos os dias marcados'):
+            response = self.client.post(self.url(), self.payload(dias=['TERCA', 'QUINTA']))
+            self.assertEqual(response.status_code, 302)
+            self.assertIn(GRID, response['Location'])
+            self.assertEqual(sorted(self.created().values_list('weekday', flat=True)), ['QUINTA', 'TERCA'])
+        with self.case('cadastrar e continuar reabre o modal na próxima faixa livre, com a turma e os docentes'):
+            response = self.client.post(
+                self.url(), self.payload(horario='14:10', continuar='1'), HTTP_HX_REQUEST='true',
+            )
+            location = json.loads(response['HX-Location'])
+            self.assertEqual(location['target'], '#modal')
+            self.assertIn(f'turma={self.group.pk}', location['path'])
+            self.assertIn(f'docente={self.erica.pk}', location['path'])
+            self.assertIn('horario=', location['path'])
+            reopened = self.client.get(location['path'], HTTP_HX_REQUEST='true')
+            self.assertContains(reopened, 'cadastrada')
 
     def test_plus_button_registers_group_and_subject_over_the_modal(self):
         self.client.force_login(user_with(

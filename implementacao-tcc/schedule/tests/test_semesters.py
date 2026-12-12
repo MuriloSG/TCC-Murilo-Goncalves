@@ -3,7 +3,7 @@
 from datetime import date, time
 
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from accounts import permissions
@@ -107,6 +107,26 @@ class SemesterScreenTests(SemesterTestCase):
             grid = self.client.get(f'{GRID}?semestre=2027/2&semana=2027-08-02')
             self.assertContains(grid, '09:30')
             self.assertContains(grid, 'timetable-add')
+        with self.case('criar copiando as aulas e ver a grade da turma'):
+            lesson = self.with_lesson()
+            response = self.client.post(reverse('semesters_create'), {
+                'code': '2028/1', 'start_date': '2028-02-07', 'end_date': '2028-06-30',
+                'origem': self.semester.pk, 'copiar_aulas': 'on',
+            }, follow=True)
+            self.assertContains(response, '1 aula copiada')
+            copied = Allocation.objects.get(semester__code='2028/1')
+            self.assertEqual(
+                (copied.class_group, copied.subject, copied.space, copied.weekday, copied.valid_from, list(copied.teachers.all())),
+                (lesson.class_group, lesson.subject, lesson.space, lesson.weekday, None, list(lesson.teachers.all())),
+            )
+            grid = self.client.get(f'{GRID}?semestre=2028/1&por=turma&turma={self.group.pk}&semana=2028-02-07')
+            self.assertContains(grid, f'da turma {self.group}')
+            self.assertContains(grid, 'Biologia')
+            self.assertContains(grid, 'Sala 1')
+            self.assertContains(grid, f'turma={self.group.pk}&amp;data=')
+            other = Client()
+            other.force_login(user_with('sem@ifnmg.edu.br', 'sem', permissions.SPACE_ALLOCATION_VIEW, permissions.SEMESTER_CREATE))
+            self.assertNotIn('copiar_aulas', other.get(reverse('semesters_create')).context['form'].fields)
         with self.case('faixa sobreposta volta com o erro no modal'):
             response = self.client.post(reverse('semesters_slot_create', args=[self.semester.pk]), {'start_time': '07:30', 'end_time': '08:00'})
             self.assertContains(response, 'se sobrepõem')

@@ -34,46 +34,63 @@ class AllocationSource:
     kind = SPACE_ALLOCATION
 
     def occurrences(self, space, start_date, end_date):
-        semesters = {
-            semester.pk: semester
-            for semester in Semester.objects.filter(start_date__lte=end_date, end_date__gte=start_date)
-        }
-        if not semesters:
-            return []
-        allocations = (
-            Allocation.objects.filter(semester__in=semesters, space=space)
-            .select_related('subject', 'time_slot', 'class_group__course')
-            .prefetch_related('teachers')
-        )
-        by_weekday = {}
-        for allocation in allocations:
-            allocation.semester = semesters[allocation.semester_id]
-            by_weekday.setdefault(allocation.weekday, []).append(allocation)
-        cancelled = AllocationException.objects.cancelled(
-            [allocation.pk for items in by_weekday.values() for allocation in items], start_date, end_date,
-        )
-        result = []
-        for day in dates_between(start_date, end_date):
-            if day.weekday() >= len(WEEKDAYS):
+        return lesson_occurrences({'space': space}, start_date, end_date, self.kind, lambda allocation: group_fields(allocation.class_group))
+
+
+def class_group_occurrences(class_group, start_date, end_date):
+    """Aulas de uma turma no intervalo; o card mostra a sala no lugar da turma."""
+    def where(allocation):
+        name = allocation.space.name if allocation.space else 'Sem espaço'
+        return {'group_label': name, 'course': '', 'group': name}
+
+    return sorted(
+        lesson_occurrences({'class_group': class_group}, start_date, end_date, SPACE_ALLOCATION, where),
+        key=lambda item: (item.date, item.start, item.end, item.entry.subject),
+    )
+
+
+def lesson_occurrences(filters, start_date, end_date, kind, card_fields):
+    """Ocorrências das aulas que atendem `filters`, em quatro consultas, sem as canceladas."""
+    semesters = {
+        semester.pk: semester
+        for semester in Semester.objects.filter(start_date__lte=end_date, end_date__gte=start_date)
+    }
+    if not semesters:
+        return []
+    allocations = (
+        Allocation.objects.filter(semester__in=semesters, **filters)
+        .select_related('subject', 'time_slot', 'space', 'class_group__course')
+        .prefetch_related('teachers')
+    )
+    by_weekday = {}
+    for allocation in allocations:
+        allocation.semester = semesters[allocation.semester_id]
+        by_weekday.setdefault(allocation.weekday, []).append(allocation)
+    cancelled = AllocationException.objects.cancelled(
+        [allocation.pk for items in by_weekday.values() for allocation in items], start_date, end_date,
+    )
+    result = []
+    for day in dates_between(start_date, end_date):
+        if day.weekday() >= len(WEEKDAYS):
+            continue
+        for allocation in by_weekday.get(WEEKDAYS[day.weekday()], []):
+            if not allocation.occurs_on(day) or (allocation.pk, day) in cancelled:
                 continue
-            for allocation in by_weekday.get(WEEKDAYS[day.weekday()], []):
-                if not allocation.occurs_on(day) or (allocation.pk, day) in cancelled:
-                    continue
-                result.append(Occurrence(
-                    date=day,
-                    start=allocation.time_slot.start_time,
-                    end=allocation.time_slot.end_time,
-                    space_id=space.pk,
-                    kind=self.kind,
-                    entry=Entry(
-                        subject=allocation.subject.name,
-                        **group_fields(allocation.class_group),
-                        teachers=tuple(sorted(teacher.name for teacher in allocation.teachers.all())),
-                        stage=allocation.class_group.course.stage,
-                        allocation_ids=(allocation.pk,),
-                    ),
-                ))
-        return result
+            result.append(Occurrence(
+                date=day,
+                start=allocation.time_slot.start_time,
+                end=allocation.time_slot.end_time,
+                space_id=allocation.space_id,
+                kind=kind,
+                entry=Entry(
+                    subject=allocation.subject.name,
+                    **card_fields(allocation),
+                    teachers=tuple(sorted(teacher.name for teacher in allocation.teachers.all())),
+                    stage=allocation.class_group.course.stage,
+                    allocation_ids=(allocation.pk,),
+                ),
+            ))
+    return result
 
 
 @dataclass(frozen=True)

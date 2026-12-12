@@ -57,6 +57,8 @@ Regras do ciclo de vida em [motor de importação](../arquitetura/motor-de-impor
 | Período: as duas datas ou nenhuma; início até o fim; no máximo 366 dias | `Semester.clean`, `semester_period_valid` |
 | Na importação, semestre novo ou sem período exige as duas datas; em branco, mantém o atual | `SemesterManager.check_period`, `SpaceAllocationImport.apply_period` |
 | Pela tela de Semestres, o semestre é criado com período; as faixas podem ser copiadas de outro semestre | `SemesterManager.register` |
+| A cópia das aulas leva as vigentes no fim do semestre de origem para o semestre novo inteiro; sem faixa de mesmo horário a aula fica de fora, e espaço desativado vira aula sem espaço | `Semester.copy_lessons_from` |
+| A aula cadastrada em vários dias da semana é gravada numa só transação: um choque em qualquer dia recusa todas | `create_recurrences` |
 | Faixas: início antes do fim, sem repetição e sem sobreposição dentro do semestre | `check_slots`, `Semester.change_slots` |
 | Com aulas ou ofertas, o código do semestre não muda (a importação acha o semestre pelo código) e o semestre não é excluído | `Semester.update_details`, `Semester.delete_semester` |
 | O novo período não pode deixar de fora vigência de aula, ocorrência cancelada nem solicitação do semestre | `Semester.check_period_keeps` |

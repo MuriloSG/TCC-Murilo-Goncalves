@@ -1,8 +1,11 @@
 {% extends "ui/components/modal.html" %}
+{% load ui %}
 
 {% block title %}Cadastrar aula no semestre {{ semester.code }}{% endblock %}
 
 
-{% block body %}{{ form }}{% endblock %}
+{% block body %}{% if request.htmx %}{% include "ui/components/messages.html" %}{% endif %}{% if free_spaces %}
+  <div class="alert tone-info" role="status">{% icon "info" %}<div><p>Salas disponíveis neste horário:</p><p class="suggestions">{% for space in free_spaces %}<button class="btn-secondary btn-small" type="button" data-fill-select="espaco" data-value="{{ space.pk }}" data-label="{{ space.name }}">{{ space.name }}</button>{% endfor %}</p></div></div>
+{% endif %}{{ form }}{% endblock %}
 
-{% block submit %}<button class="btn-primary" type="submit">{{ submit_label }}</button>{% endblock %}
+{% block submit %}<button class="btn-secondary" type="submit" name="continuar" value="1">Cadastrar e continuar</button><button class="btn-primary" type="submit">{{ submit_label }}</button>{% endblock %}

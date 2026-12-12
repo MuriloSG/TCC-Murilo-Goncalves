@@ -8,6 +8,7 @@ from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.validators import RegexValidator
 from django.conf import settings
 from django.db import IntegrityError, models, transaction
+from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.formats import date_format
@@ -124,8 +125,8 @@ class SemesterManager(models.Manager):
         candidate.clean()
 
 
-    def register(self, code, start_date, end_date, copy_from=None):
-        """Cadastra pela tela de Semestres o semestre com período, copiando as faixas de outro se pedido."""
+    def register(self, code, start_date, end_date, copy_from=None, copy_lessons=False, executor=None):
+        """Cadastra pela tela de Semestres o semestre com período, copiando as faixas e, se pedido, as aulas de outro."""
         with transaction.atomic():
             semester = self.model(code=(code or '').strip(), start_date=start_date, end_date=end_date)
             require_period(semester)
@@ -134,7 +135,21 @@ class SemesterManager(models.Manager):
             if copy_from is not None:
                 semester.replace_slots(copy_from.slot_list())
             AuditLog.objects.record(catalog.CREATE, catalog.SEMESTER, resource_id=semester.pk, new_values=semester.snapshot())
+            semester.copy_result = semester.copy_lessons_from(copy_from, executor) if copy_from and copy_lessons else None
             return semester
+
+    def default_source(self):
+        """Origem sugerida da cópia: o próximo semestre a criar repete a metade do ano de dois semestres atrás.
+
+        Depois de 2027/1 vem 2027/2, que se parece mais com 2026/2; sem ele, vale o mais recente com faixas.
+        """
+        sources = list(self.with_slots())
+        latest = self.order_by('-code').first()
+        if not sources or latest is None:
+            return None
+        next_half = '2' if latest.code.endswith('/1') else '1'
+        same_half = [semester for semester in sources if semester.code.endswith(f'/{next_half}')]
+        return same_half[0] if same_half else sources[0]
 
     def with_slots(self):
         """Semestres que têm faixas, do mais recente ao mais antigo, para servir de origem da cópia."""
@@ -295,6 +310,46 @@ class Semester(models.Model):
 
     def add_slot(self, start_time, end_time):
         self.change_slots([*self.slot_list(), (start_time, end_time)])
+
+    def copy_lessons_from(self, source, executor):
+        """Copia as aulas vigentes no fim de `source` para o semestre inteiro, na faixa de mesmo horário.
+
+        Aula sem faixa correspondente fica de fora; espaço desativado vira aula sem espaço. Devolve as contagens.
+        """
+        if not executor.has_perm(permissions.SPACE_ALLOCATION_CREATE_RECURRENCE):
+            raise ValidationError('Só quem tem permissão cadastra aula no ensalamento.', code='not_allowed')
+        slots = {(slot.start_time, slot.end_time): slot for slot in self.time_slots.all()}
+        alive = Q(valid_until__isnull=True)
+        if source.end_date is not None:
+            alive |= Q(valid_until__gte=source.end_date)
+        lessons = (
+            source.allocations.filter(alive)
+            .select_related('time_slot', 'space', 'subject', 'class_group')
+            .prefetch_related('teachers')
+            .order_by('pk')
+        )
+        copied, skipped, without_space = [], 0, 0
+        for lesson in lessons:
+            slot = slots.get((lesson.time_slot.start_time, lesson.time_slot.end_time))
+            if slot is None:
+                skipped += 1
+                continue
+            space = lesson.space if lesson.space is None or lesson.space.is_active else None
+            if lesson.space is not None and space is None:
+                without_space += 1
+            change = RecurrenceCreation(
+                version=Allocation(
+                    semester=self, class_group=lesson.class_group, subject=lesson.subject, space=space,
+                    weekday=lesson.weekday, time_slot=slot, origin=Origin.MANUAL,
+                ),
+                teachers=list(lesson.teachers.all()),
+            )
+            change.execute(self.start_date)
+            copied.append(change)
+        created = [change.version.pk for change in copied]
+        for change in copied:
+            change.record(created)
+        return {'copiadas': len(copied), 'sem_faixa': skipped, 'sem_espaco': without_space}
 
     def copy_slots_from(self, origin):
         """Acrescenta as faixas de outro semestre às deste."""
@@ -1153,6 +1208,21 @@ class AllocationManager(models.Manager):
                 change.record(created)
             return plan
 
+    def plan_creations(self, weekdays, start, **arguments):
+        """Confere a mesma aula em vários dias da semana, cada um a partir do primeiro dia dele desde `start`."""
+        return [
+            self.plan_creation(start=first_on(start, weekday), **arguments)
+            for weekday in sorted(set(weekdays), key=WEEKDAY_ORDER.index)
+        ]
+
+    def create_recurrences(self, weekdays, start, **arguments):
+        """Cadastra a aula em todos os dias pedidos numa só transação: um choque em qualquer dia recusa tudo."""
+        with transaction.atomic():
+            return [
+                self.create_recurrence(start=first_on(start, weekday), **arguments)
+                for weekday in sorted(set(weekdays), key=WEEKDAY_ORDER.index)
+            ]
+
     def plan_creation(self, semester, class_group, subject, start, end, executor, start_time, slot_count, space, teachers):
         """Confere o cadastro da aula e devolve o plano sem gravar."""
         if not executor.has_perm(permissions.SPACE_ALLOCATION_CREATE_RECURRENCE):
@@ -1251,6 +1321,11 @@ class AllocationManager(models.Manager):
 
 
 WEEKDAY_ORDER = [Weekday.MONDAY, Weekday.TUESDAY, Weekday.WEDNESDAY, Weekday.THURSDAY, Weekday.FRIDAY]
+
+
+def first_on(day, weekday):
+    """Primeiro dia a partir de `day` que cai no dia da semana pedido."""
+    return day + timedelta(days=(WEEKDAY_ORDER.index(weekday) - day.weekday()) % 7)
 
 
 def shown_date(day):

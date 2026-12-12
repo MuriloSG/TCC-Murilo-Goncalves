@@ -21,11 +21,17 @@ class GridFilterForm(forms.Form):
     semana = forms.CharField(required=False, widget=forms.HiddenInput)
     mes = forms.CharField(required=False, widget=forms.HiddenInput)
     visao = forms.ChoiceField(label='Visualização', required=False, choices=VIEWS, widget=forms.Select(attrs={'class': 'input'}))
+    por = forms.ChoiceField(
+        label='Ver por', required=False, choices=[('sala', 'Por espaço'), ('turma', 'Por turma')],
+        widget=forms.Select(attrs={'class': 'input'}),
+    )
+    turma = forms.ChoiceField(label='Turma', required=False, widget=forms.Select(attrs={'class': 'input'}))
 
-    def __init__(self, *args, semesters=(), spaces=(), **kwargs):
+    def __init__(self, *args, semesters=(), spaces=(), groups=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['semestre'].choices = [(code, code) for code in semesters]
         self.fields['sala'].choices = [(space.name, space.name) for space in spaces]
+        self.fields['turma'].choices = [(group.pk, str(group)) for group in groups]
 
 
 
@@ -74,20 +80,33 @@ class SemesterForm(forms.Form):
         empty_label='Não copiar, cadastrar as faixas depois',
         widget=forms.Select(attrs={'class': 'input'}),
     )
+    copiar_aulas = forms.BooleanField(
+        label='Copiar também as aulas do semestre escolhido',
+        required=False,
+        help_text='As aulas vigentes no fim daquele semestre valem para o semestre inteiro. Ajuste depois o que mudou.',
+    )
 
-    def __init__(self, *args, target=None, **kwargs):
+    def __init__(self, *args, target=None, can_copy_lessons=False, **kwargs):
         if target is not None:
             kwargs['initial'] = {'code': target.code, 'start_date': target.start_date, 'end_date': target.end_date} | (
                 kwargs.get('initial') or {}
             )
         super().__init__(*args, **kwargs)
+        if target is not None or not can_copy_lessons:
+            del self.fields['copiar_aulas']
         if target is not None:
             del self.fields['origem']
             return
         sources = Semester.objects.with_slots()
         self.fields['origem'].queryset = sources
-        self.fields['origem'].initial = sources.first()
+        self.fields['origem'].initial = Semester.objects.default_source()
         self.fields['origem'].label_from_instance = lambda semester: f'{semester.code} ({semester.time_slots.count()} faixas)'
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('copiar_aulas') and not cleaned.get('origem'):
+            self.add_error('origem', 'Escolha o semestre de onde copiar as aulas.')
+        return cleaned
 
 
 class TimeSlotForm(forms.Form):
@@ -389,9 +408,15 @@ class RecurrenceCreateForm(forms.Form):
         empty_label='Sem espaço',
         widget=forms.Select(attrs={'class': 'input'}),
     )
+    dias = forms.MultipleChoiceField(
+        label='Dias da semana',
+        choices=[(value, label.split('-')[0]) for value, label in Weekday.choices],
+        help_text='Marque todos os dias em que a aula acontece; cada dia vira uma aula no mesmo horário.',
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'weekday-choices'}),
+    )
     data = forms.DateField(
         label='Primeira aula',
-        help_text='A aula se repete toda semana neste dia.',
+        help_text='A partir desta data, cada dia marcado começa na primeira semana em que aparece.',
         widget=DateInput(),
     )
     fim = forms.DateField(

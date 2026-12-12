@@ -24,21 +24,33 @@
 {% block content %}
   <section class="card timetable" id="grade" aria-labelledby="grade-titulo">
     <div class="card-head">
-      <div>
-        <h2 class="card-title" id="grade-titulo">{% if is_month %}Mês{% else %}Semana{% endif %} da sala{% if space %} {{ space.name }}{% endif %}</h2>
+      <div class="timetable-heading">
+        <h2 class="card-title" id="grade-titulo">{% if is_month %}Mês{% else %}Semana{% endif %} {% if group %}da turma {{ group }} {% else %}da sala{% if space %} {{ space.name }}{% endif %}{% endif %}</h2>
         {% if week.is_dated %}<p class="timetable-range">{% if is_month %}{{ week.start|date:"F" }} de {{ week.start|date:"Y" }}{% else %}{{ week.start|date:"SHORT_DATE_FORMAT" }} a {{ week.end|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>{% endif %}
       </div>
-      <form class="filters" method="get" action="{{ grid_url }}" role="search" hx-get="{{ grid_url }}" hx-target="#grade" hx-select="#grade" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change from:select[name=semestre], change from:select[name=sala], change from:select[name=visao]">
+      <form class="filters" method="get" action="{{ grid_url }}" role="search" hx-get="{{ grid_url }}" hx-target="#grade" hx-select="#grade" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change from:select[name=semestre], change from:select[name=sala], change from:select[name=visao], change from:select[name=turma], change from:select[name=por]">
         <div>
           <label class="sr-only" id="{{ filter_form.semestre.auto_id }}_rotulo" for="{{ filter_form.semestre.id_for_label }}">Semestre</label>
           {% include "ui/components/select.html" with field=filter_form.semestre %}
         </div>
-        {% if space %}
+        {% if week.is_dated or group %}
+          <div>
+            <label class="sr-only" id="{{ filter_form.por.auto_id }}_rotulo" for="{{ filter_form.por.id_for_label }}">Ver por</label>
+            {% include "ui/components/select.html" with field=filter_form.por %}
+          </div>
+        {% endif %}
+        {% if group %}
+          <div>
+            <label class="sr-only" id="{{ filter_form.turma.auto_id }}_rotulo" for="{{ filter_form.turma.id_for_label }}">Turma</label>
+            {% include "ui/components/select.html" with field=filter_form.turma %}
+          </div>
+        {% endif %}
+        {% if space and not group %}
           <div>
             <label class="sr-only" id="{{ filter_form.sala.auto_id }}_rotulo" for="{{ filter_form.sala.id_for_label }}">Sala</label>
             {% include "ui/components/select.html" with field=filter_form.sala %}
           </div>
-        {% endif %}
+        {% elif space %}<input type="hidden" name="sala" value="{{ space.name }}">{% endif %}
         {% if week.is_dated %}
           <div>
             <label class="sr-only" id="{{ filter_form.visao.auto_id }}_rotulo" for="{{ filter_form.visao.id_for_label }}">Visualização</label>
@@ -64,9 +76,9 @@
         {% endif %}
         <p class="timetable-occupation">{{ occupation_text }}</p>
       </div>
-      <div class="timetable-scroll{% if is_month %} is-month{% endif %}" tabindex="0" role="region" aria-label="{% if is_month %}Mês{% else %}Semana{% endif %} da sala {{ space.name }}">
+      <div class="timetable-scroll{% if is_month %} is-month{% endif %}" tabindex="0" role="region" aria-label="{% if is_month %}Mês{% else %}Semana{% endif %} {% if group %}da turma {{ group }} {% else %}da sala {{ space.name }}{% endif %}">
         <table class="timetable-grid{% if is_month %} is-month{% endif %}">
-          <caption class="sr-only">{% if is_month %}Mês{% else %}Semana{% endif %} da sala {{ space.name }} em {{ semester_code }}</caption>
+          <caption class="sr-only">{% if is_month %}Mês{% else %}Semana{% endif %} {% if group %}da turma {{ group }} {% else %}da sala {{ space.name }}{% endif %} em {{ semester_code }}</caption>
           {% include "schedule/partials/timetable_head.html" %}
           <tbody>
             {% for row in week.rows %}

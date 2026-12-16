@@ -50,7 +50,7 @@ class DeniedAccessTests(HomeTestCase):
 
     def test_denial_comes_before_the_continuity_rule(self):
         superadmin = self.register('super@ifnmg.edu.br', self.teacher)
-        superadmin.set_superadmin(True)
+        superadmin.set_tenant_admin(True)
         viewer = Role.objects.create_role(code='LEITOR', name='Leitor', permissions=[permissions.USER_VIEW])
         reader = self.register('leitor@ifnmg.edu.br', viewer)
         response = self.client_for(reader).post(f'/usuarios/{superadmin.pk}/desativar/')

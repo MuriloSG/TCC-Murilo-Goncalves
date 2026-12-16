@@ -103,6 +103,15 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F4. `Membership` e autorização por vínculo
 
+- **Situação:** **concluída em 16/12/2026.** Diferenças em relação ao previsto:
+  - o `Membership` ficou em `accounts` (`accounts/models.py`), e não em `tenancy`, porque depende de `User` e `Role`; ele herda `TenantAwareModel`, e o recorte por campus vem do manager, como nos outros models. O `UserRole` foi removido pela migration `accounts/0006_membership`, que cria em Salinas o vínculo de cada conta com perfil e o de administrador para cada superadmin, e passa a situação da conta para o vínculo;
+  - não há `MembershipMiddleware` separado: o `ActiveTenantMiddleware` da F3.1 exige o vínculo ativo antes da troca de campus e responde "sem acesso" (403) sem ele;
+  - desativar e reativar na tela do campus mudam só o vínculo; `User.is_active` continua bloqueando a conta inteira, sem tela por enquanto (painel global);
+  - o administrador do campus é promovido e rebaixado pelo `User.set_tenant_admin` e pelo comando `set_campus_admin`; a tela fica para a [administração do campus](administracao-do-tenant.md);
+  - associar conta existente não envia e-mail de aviso nesta fase: a mensagem na tela informa que a conta foi associada;
+  - o `create_superadmin` cria também o vínculo de administrador do campus de `--campus` (padrão `salinas`), para que a instalação tenha quem administre o primeiro campus;
+  - a regra 6.2 vale para nome, e-mail e nome de usuário de conta com vínculo em outro campus; a regra do e-mail de superadmin, só por superadmin, continua;
+  - no DER conceitual, entram Campus e Vínculo com o campus, com a nota de pertencimento.
 - **Objetivo:** permissões, administração e continuidade por campus.
 - **Alterações:** `Membership` + migration 5; `MembershipMiddleware`; `User.has_perm`/`effective_permissions`/`role`/`covers` por vínculo; `UserQuerySet.with_permission`/`with_administrative_capability` por campus; `lock_tenant_memberships`; `register`, `change_role`, `deactivate`, `reactivate`, `update_details` (regra 6.2); `check_role_assignable`/`check_account_manageable`; `accounts/views.py`, `accounts/forms.py`, `accounts/imports.py`; `notices/models.py:57`; `bookings/notifications.py:44`; permissões reservadas.
 - **DER conceitual** (decidido em 16/12/2026): entra a entidade Campus, ligada só às entidades do topo da hierarquia (Semestre, Espaço, Docente, Curso, Disciplina e Perfil) e ao Usuário pelo vínculo, com a nota "Toda entidade, exceto Usuário e Permissão, pertence a um campus". As demais pertencem ao campus por elas. A especificação fica em `export_er_diagram`, e os diagramas são regenerados no mesmo commit.

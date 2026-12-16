@@ -39,10 +39,10 @@ class AccountAdapter(DefaultAccountAdapter):
         return user
 
     def login(self, request, user):
-        """Entrar pelo endereço de um campus é escolher esse campus como o ativo da conta."""
+        """Entrar pelo endereço de um campus em que a conta tem vínculo ativo é escolher esse campus como o ativo."""
         response = super().login(request, user)
         tenant = getattr(request, 'tenant', None)
-        if tenant is not None:
+        if tenant is not None and user.active_membership() is not None:
             user.activate_tenant(tenant)
         return response
 

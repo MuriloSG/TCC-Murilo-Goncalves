@@ -1,8 +1,8 @@
-"""Campus ativo da conta: um campus por vez, com a troca só pela confirmação."""
+"""Acesso ao campus pelo vínculo e campus ativo da conta: um campus por vez, com a troca só pela confirmação."""
 
 from django.test import TestCase
 
-from accounts.models import User
+from accounts.models import Membership, Role, User
 from audit import catalog
 from audit.models import AuditLog
 from config.testing import IsolatedCasesMixin
@@ -22,6 +22,9 @@ class ActiveTenantTests(IsolatedCasesMixin, TestCase):
         cls.user = User.objects.create(email='ana@ifnmg.edu.br', name='Ana Souza')
         cls.user.set_password(PASSWORD)
         cls.user.save()
+        for tenant in (cls.salinas, cls.januaria):
+            with tenant_context(tenant):
+                Membership.objects.create(user=cls.user, role=Role.objects.create(code='VISITANTE', name='Visitante'))
 
     def active_slug(self):
         self.user.refresh_from_db()
@@ -88,3 +91,23 @@ class ActiveTenantTests(IsolatedCasesMixin, TestCase):
         self.user.activate_tenant(self.salinas)
         self.client.post('/contas/login/', {'login': self.user.email, 'password': PASSWORD}, headers=JANUARIA)
         self.assertEqual(self.active_slug(), 'januaria')
+
+    def test_campus_without_an_active_membership_has_no_access(self):
+        self.login_in_salinas()
+        with tenant_context(self.januaria):
+            membership = Membership.objects.get(user=self.user)
+        for name, change in (('vínculo inativo', {'is_active': False}), ('sem vínculo', None)):
+            with self.subTest(name):
+                with tenant_context(self.januaria):
+                    if change:
+                        Membership.objects.filter(pk=membership.pk).update(**change)
+                    else:
+                        Membership.objects.filter(pk=membership.pk).delete()
+                for url in ('/perfil/', SWITCH_URL):
+                    response = self.client.get(url, headers=JANUARIA)
+                    self.assertContains(response, 'A sua conta não tem acesso a este campus', status_code=403)
+                htmx = self.client.get('/perfil/', headers={**JANUARIA, 'HX-Request': 'true'})
+                self.assertEqual((htmx.status_code, htmx['HX-Refresh']), (403, 'true'))
+                self.assertEqual(self.client.get('/', headers=JANUARIA).status_code, 200)
+                self.client.post('/contas/login/', {'login': self.user.email, 'password': PASSWORD}, headers=JANUARIA)
+                self.assertEqual(self.active_slug(), 'salinas')

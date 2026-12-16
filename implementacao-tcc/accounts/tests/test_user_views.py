@@ -5,7 +5,7 @@ from django.test import Client, TestCase, TransactionTestCase, override_settings
 
 from accounts import permissions
 from accounts.emails import PASSWORD_LINK
-from accounts.models import Role, User
+from accounts.models import Membership, Role, User
 from config.testing import IsolatedCasesMixin
 from accounts.tests.roles import management_role, requester_role
 from outbox.models import OutboxEntry
@@ -39,6 +39,9 @@ class UserViewsTestCase(IsolatedCasesMixin, TestCase):
         code = email.partition('@')[0].upper()
         role = Role.objects.create_role(code=code, name=code, permissions=codes)
         return User.objects.register(email=email, name=code.capitalize(), role=role)
+
+    def campus_active(self, user):
+        return Membership.objects.get(user=user).is_active
 
     def reload(self, user):
         return User.objects.get(pk=user.pk)
@@ -221,26 +224,27 @@ class ChangeRoleTests(UserViewsTestCase):
             response = self.client.post(self.url('change_role'), {'role': self.administrator.pk, 'is_superadmin': 'on'})
             self.assertRedirects(response, '/usuarios/')
             target = self.reload(self.target)
-            self.assertEqual(list(target.roles.all()), [self.administrator])
+            self.assertEqual([target.role], [self.administrator])
             self.assertFalse(target.is_superadmin)
         with self.case('mais de um perfil'):
             response = self.client.post(self.url('change_role'), {'role': [self.administrator.pk, self.teacher.pk]})
             self.assertIn('role', response.context['form'].errors)
-            self.assertEqual(list(self.reload(self.target).roles.all()), [self.teacher])
+            self.assertEqual([self.reload(self.target).role], [self.teacher])
         with self.case('continuidade'):
             response = self.client.post(self.url('change_role', self.admin), {'role': self.teacher.pk})
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'capacidade administrativa')
-            self.assertEqual(list(self.reload(self.admin).roles.all()), [self.administrator])
+            self.assertEqual([self.reload(self.admin).role], [self.administrator])
 
 
 class StatusTests(UserViewsTestCase):
     def test_deactivates_and_reactivates_by_post(self):
         with self.case('desativa e reativa'):
             self.assertRedirects(self.client.post(self.url('deactivate')), '/usuarios/')
-            self.assertFalse(self.reload(self.target).is_active)
-            self.assertRedirects(self.client.post(self.url('reactivate')), '/usuarios/')
+            self.assertFalse(self.campus_active(self.target))
             self.assertTrue(self.reload(self.target).is_active)
+            self.assertRedirects(self.client.post(self.url('reactivate')), '/usuarios/')
+            self.assertTrue(self.campus_active(self.target))
         with self.case('o último capaz não se desativa'):
             response = self.client.post(self.url('deactivate', self.admin), follow=True)
             self.assertContains(response, 'capacidade administrativa')
@@ -248,5 +252,5 @@ class StatusTests(UserViewsTestCase):
         with self.case('desativa a si mesmo com outro capaz'):
             User.objects.register(email='outro@ifnmg.edu.br', name='Outro', role=self.administrator)
             self.client.post(self.url('deactivate', self.admin))
-            self.assertFalse(self.reload(self.admin).is_active)
-            self.assertRedirects(self.client.get('/usuarios/'), '/contas/login/?next=/usuarios/', fetch_redirect_response=False)
+            self.assertFalse(self.campus_active(self.admin))
+            self.assertContains(self.client.get('/usuarios/'), 'não tem acesso a este campus', status_code=403)

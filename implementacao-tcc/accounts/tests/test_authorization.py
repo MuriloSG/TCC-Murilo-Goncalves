@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from accounts import permissions
-from accounts.models import Permission, Role, RolePermission, User, UserRole
+from accounts.models import Permission, Role, RolePermission, User, Membership
 from config.testing import IsolatedCasesMixin
 from accounts.tests.roles import MANAGEMENT_PERMISSIONS, management_role, requester_role
 
@@ -25,7 +25,7 @@ class AuthorizationTestCase(IsolatedCasesMixin, TestCase):
 
     def create_user(self, email, role, **fields):
         user = User.objects.create(email=email, name=email.partition('@')[0], **fields)
-        UserRole.objects.create(user=user, role=role)
+        Membership.objects.create(user=user, role=role, is_tenant_admin=user.is_superadmin)
         return User.objects.get(pk=user.pk)
 
 
@@ -85,13 +85,13 @@ class PermissionDecisionTests(AuthorizationTestCase):
 
     def test_effective_permissions_computed_once_per_instance(self):
         user = self.create_user('admin@ifnmg.edu.br', self.administrator)
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             user.has_perm(permissions.USER_VIEW)
             user.has_perms([permissions.USER_CREATE, permissions.USER_EDIT])
             user.has_module_perms('USUARIO')
             user.effective_permissions()
 
-    def test_active_superadmin_has_every_permission(self):
+    def test_campus_admin_has_every_permission(self):
         with self.case('qualquer permissão'):
             user = self.create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
             for code in permissions.ALL_PERMISSIONS:
@@ -102,7 +102,7 @@ class PermissionDecisionTests(AuthorizationTestCase):
             self.assertTrue(user.has_module_perms('PERFIL'))
         with self.case('fora do catálogo'):
             user = self.create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
-            with self.assertNumQueries(0):
+            with self.assertNumQueries(1):
                 self.assertTrue(user.has_perm('RESERVA.APROVAR'))
                 self.assertTrue(user.has_perms(['RESERVA.APROVAR', 'ESPACO.CRIAR']))
                 self.assertTrue(user.has_module_perms('RESERVA'))

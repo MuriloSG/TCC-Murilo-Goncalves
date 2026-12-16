@@ -150,7 +150,7 @@ class AgendaGridView(TemplateView):
 
 def creates_directly(user):
     """Abre direto a criação para outro usuário a quem tem `AGENDA.CRIAR` sem `AGENDA.SOLICITAR`."""
-    return user.has_perm(permissions.BOOKING_CREATE) and (user.is_superadmin or not user.has_perm(permissions.BOOKING_REQUEST))
+    return user.has_perm(permissions.BOOKING_CREATE) and (user.is_tenant_admin or not user.has_perm(permissions.BOOKING_REQUEST))
 
 
 def agenda_link(space, day):

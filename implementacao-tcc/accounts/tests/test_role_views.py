@@ -24,7 +24,7 @@ class RoleViewsTestCase(IsolatedCasesMixin, TestCase):
             code='COORDENACAO', name='Coordenação', permissions=[permissions.USER_VIEW],
         )
         cls.superadmin = User.objects.register(email='super@ifnmg.edu.br', name='Super', role=cls.teacher)
-        cls.superadmin.set_superadmin(True)
+        cls.superadmin.set_tenant_admin(True)
         cls.admin = User.objects.register(email='admin@ifnmg.edu.br', name='Admin', role=cls.administrator)
 
     def setUp(self):
@@ -102,7 +102,7 @@ class CreateTests(RoleViewsTestCase):
         with self.case('permissão reservada'):
             response = self.post(permissions=[permissions.USER_VIEW, permissions.ROLE_CHANGE_PERMISSIONS])
             self.assertEqual(response.status_code, 200)
-            self.assertContains(response, 'Permissões reservadas ao superadmin não podem ser concedidas')
+            self.assertContains(response, 'Permissões reservadas ao administrador do campus não podem ser concedidas')
             self.assertFalse(Role.objects.filter(code='SECRETARIA').exists())
 
 
@@ -166,7 +166,7 @@ class PermissionsTests(RoleViewsTestCase):
             with self.subTest(role.code):
                 before = self.codes(role)
                 response = self.post(role, [permissions.USER_CREATE, permissions.ROLE_DELETE])
-                self.assertContains(response, 'Permissões reservadas ao superadmin não podem ser concedidas')
+                self.assertContains(response, 'Permissões reservadas ao administrador do campus não podem ser concedidas')
                 self.assertEqual(self.codes(role), before)
 
 

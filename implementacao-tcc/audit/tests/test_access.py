@@ -35,7 +35,7 @@ class AccessRecordTests(IsolatedCasesMixin, TestCase):
             self.assertEqual(entry.user_agent, 'Firefox/142.0')
         with self.case('recurso de cada tela'):
             superadmin = User.objects.register(email='super@ifnmg.edu.br', name='Super', role=self.teacher)
-            superadmin.set_superadmin(True)
+            superadmin.set_tenant_admin(True)
             client = Client()
             client.force_login(superadmin)
             client.get('/perfis/')

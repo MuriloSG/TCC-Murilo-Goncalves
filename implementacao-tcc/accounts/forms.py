@@ -3,7 +3,7 @@ from django import forms
 from django.contrib.auth import password_validation
 
 from accounts.emails import PASSWORD_RESET
-from accounts.models import Permission, Role, User, validate_institutional_email
+from accounts.models import SHARED_ACCOUNT_MESSAGE, Permission, Role, User, validate_institutional_email
 from accounts.permissions import SUPERADMIN_RESERVED_PERMISSIONS
 from accounts.utils import typed_email
 from audit import catalog
@@ -91,7 +91,7 @@ def role_choice_field():
 def assignable_roles(executor):
     """Perfis cujas permissões o executor tem todas; a recusa com motivo fica no model."""
     roles = Role.objects.order_by('name')
-    if executor.is_active and executor.is_superadmin:
+    if executor.is_tenant_admin:
         return roles
     missing = Permission.objects.exclude(code__in=executor.effective_permissions()).exclude(
         code__in=SUPERADMIN_RESERVED_PERMISSIONS,
@@ -155,7 +155,11 @@ class UserCreateForm(forms.Form):
 
 
 class UserUpdateForm(forms.Form):
-    """O e-mail de superadmin fica readonly, e não disabled, para que um POST forjado seja recusado pelo model."""
+    """Campos travados ficam readonly, e não disabled, para que um POST forjado seja recusado pelo model.
+
+    O e-mail de superadmin só muda por outro superadmin; a conta com vínculo em outro campus, só pelo
+    administrador da plataforma.
+    """
 
     name = forms.CharField(label='Nome', max_length=150)
     email = email_field()
@@ -165,9 +169,14 @@ class UserUpdateForm(forms.Form):
         current = {'name': target.name, 'email': target.email, 'username': target.username}
         kwargs['initial'] = current | (kwargs.get('initial') or {})
         super().__init__(*args, **kwargs)
-        if target.is_superadmin and not (executor.is_active and executor.is_superadmin):
+        platform_admin = executor.is_active and executor.is_superadmin
+        if target.is_superadmin and not platform_admin:
             self.fields['email'].widget.attrs['readonly'] = True
             self.fields['email'].help_text = 'Somente um superadmin pode alterar o e-mail de um superadmin.'
+        if target.pk != executor.pk and not platform_admin and target.is_shared_account():
+            for field in self.fields.values():
+                field.widget.attrs['readonly'] = True
+            self.fields['name'].help_text = SHARED_ACCOUNT_MESSAGE
 
 
 class UserFilterForm(forms.Form):

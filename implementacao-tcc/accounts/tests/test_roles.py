@@ -14,7 +14,7 @@ from accounts.models import (
     RoleInUse,
     RolePermission,
     User,
-    UserRole,
+    Membership,
 )
 from config.testing import IsolatedCasesMixin, context_thread
 from accounts.tests.roles import management_role, requester_role
@@ -26,7 +26,7 @@ def codes(role):
 
 def create_user(email, role, **fields):
     user = User.objects.create(email=email, name=email.partition('@')[0], **fields)
-    UserRole.objects.create(user=user, role=role)
+    Membership.objects.create(user=user, role=role, is_tenant_admin=user.is_superadmin)
     return User.objects.get(pk=user.pk)
 
 
@@ -235,7 +235,7 @@ class DeleteRoleTests(IsolatedCasesMixin, TestCase):
             user.change_role(requester_role())
             self.coordination.delete_role()
             self.assertFalse(Role.objects.filter(pk=self.coordination.pk).exists())
-            self.assertEqual(list(User.objects.get(pk=user.pk).roles.values_list('code', flat=True)), ['SOLICITACAO'])
+            self.assertEqual([User.objects.get(pk=user.pk).role.code], ['SOLICITACAO'])
 
     def test_role_with_users_cannot_be_deleted(self):
         with self.case('perfil inicial'):

@@ -11,7 +11,7 @@ class SelectComponentTests(TestCase):
     def setUpTestData(cls):
         cls.administrator = management_role()
         cls.admin = User.objects.register(email='admin@ifnmg.edu.br', name='Admin', role=cls.administrator)
-        cls.admin.set_superadmin(True)
+        cls.admin.set_tenant_admin(True)
 
     def setUp(self):
         self.client = Client()

@@ -477,7 +477,7 @@ class SpaceAllocationImport(ImportDefinition):
         ]
         if not emails:
             return
-        users = User.objects.filter(email__in=emails).order_by('pk').select_for_update().prefetch_related('roles')
+        users = User.objects.filter(email__in=emails).order_by('pk').select_for_update()
         RUN.get().users = {user.email: user for user in users}
 
     def apply_period(self, semester, rows):
@@ -526,7 +526,7 @@ class SpaceAllocationImport(ImportDefinition):
             return RowPlan(errors=errors)
         cleaned, errors = USERS.clean_values(values)
         user = RUN.get().users.get(cleaned['email']) or User.objects.filter(email__iexact=cleaned['email']).first()
-        if user is None:
+        if user is None or user.membership() is None:
             return self.create_user(cleaned, errors, executor)
         if errors:
             return RowPlan(target=user.pk, errors=errors)
@@ -545,15 +545,15 @@ class SpaceAllocationImport(ImportDefinition):
     def user_warnings(self, user, cleaned):
         """Avisos do usuário existente: outros dados no cadastro e situação inativa."""
         warnings = []
-        role = next(iter(user.roles.all()), None)
+        membership = user.membership()
         differs = (
             cleaned.get('name') != user.name
             or cleaned['username'] != user.username
-            or cleaned['role'] != role
+            or cleaned['role'] != membership.role
         )
         if differs:
             warnings.append(USER_WITH_OTHER_DATA)
-        if not user.is_active:
+        if not (user.is_active and membership.is_active):
             warnings.append(INACTIVE_USER)
         return warnings
 

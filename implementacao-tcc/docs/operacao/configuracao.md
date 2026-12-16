@@ -86,8 +86,9 @@ Nos testes, o runner (`config/test_runner.py`) deixa esses loggers em WARNING, s
 | Item | Onde | Quem altera |
 |---|---|---|
 | Servidor SMTP | `SystemSetting` (`kind = SMTP`) | Interface, `CONFIGURACAO.EDITAR`. Ver [e-mails](../funcionalidades/emails.md#servidor-smtp) |
-| Perfis e permissões | `Role`, `RolePermission` | Superadmin, pela interface |
-| Superadmin | `User.is_superadmin` | Comandos `create_superadmin` e `set_superadmin` |
+| Perfis e permissões | `Role`, `RolePermission`, por campus | Administrador do campus, pela interface |
+| Vínculo com o campus | `Membership` (perfil, administração e situação da conta no campus) | Telas de usuários do campus; administração do campus pelo comando `set_campus_admin` |
+| Superadmin | `User.is_superadmin`, administrador da plataforma, sem acesso implícito aos campi | Comandos `create_superadmin` (também administrador do campus de `--campus`, padrão `salinas`) e `set_superadmin` |
 
 Sem servidor SMTP cadastrado, nenhum e-mail sai, nem para o console.
 

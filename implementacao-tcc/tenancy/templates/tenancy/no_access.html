@@ -1,0 +1,9 @@
+{% extends "ui/layouts/app.html" %}
+
+{% block title %}Sem acesso a este campus{% endblock %}
+
+{% block crumbs %}<li><span aria-current="page">Sem acesso</span></li>{% endblock %}
+
+{% block content %}
+  {% include "ui/components/access_denied.html" with title="A sua conta não tem acesso a este campus" text="Para obter acesso ao "|add:request.tenant.name|add:", procure um administrador do campus." without_modules=True %}
+{% endblock %}

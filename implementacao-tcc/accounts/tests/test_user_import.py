@@ -4,7 +4,7 @@ from django.test import TestCase
 from accounts import permissions
 from accounts.emails import PASSWORD_LINK
 from accounts.imports import UserImport, concluded_message
-from accounts.models import AdministrativeContinuityViolation, Permission, Role, RolePermission, User, UserRole
+from accounts.models import AdministrativeContinuityViolation, Permission, Role, RolePermission, User, Membership
 from accounts.tests.roles import management_role, requester_role
 from config.testing import IsolatedCasesMixin
 from imports.models import Import
@@ -19,7 +19,7 @@ def create_user(email, name, role, **fields):
     user = User(email=email, name=name, **fields)
     user.set_unusable_password()
     user.save()
-    UserRole.objects.create(user=user, role=role)
+    Membership.objects.create(user=user, role=role, is_tenant_admin=user.is_superadmin)
     return User.objects.get(pk=user.pk)
 
 

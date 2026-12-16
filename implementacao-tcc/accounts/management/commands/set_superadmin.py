@@ -5,7 +5,10 @@ from accounts.models import User
 
 
 class Command(BaseCommand):
-    help = 'Concede ou retira o superadmin de um usuário, identificado pelo e-mail.'
+    help = (
+        'Concede ou retira o superadmin, o administrador da plataforma, de um usuário identificado pelo e-mail. '
+        'O acesso aos campi não muda: use set_campus_admin.'
+    )
 
     def add_arguments(self, parser):
         parser.add_argument('email', help='E-mail do usuário.')

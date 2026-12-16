@@ -70,7 +70,7 @@ class RequestedTests(NotificationTestCase):
             submit(self.ana, self.lab)
             self.assertEqual(self.recipients(catalog.BOOKING_REQUESTED), {'carla@ifnmg.edu.br'})
         with self.case('uma vez'):
-            User.objects.filter(pk=self.carla.pk).update(is_superadmin=True)
+            self.carla.set_tenant_admin(True)
             submit(self.ana, self.lab)
             self.assertEqual(agenda_notifications().filter(recipient=self.carla).count(), 1)
 

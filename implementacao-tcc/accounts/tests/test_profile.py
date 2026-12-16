@@ -24,13 +24,14 @@ class ProfileTests(IsolatedCasesMixin, TestCase):
         self.client.force_login(self.user)
 
     def test_any_authenticated_user_opens_the_page(self):
-        for user in (self.user, self.without_role):
-            with self.case(user=user.email):
-                client = Client()
-                client.force_login(user)
-                response = client.get('/perfil/')
-                self.assertContains(response, 'Informações pessoais')
-                self.assertContains(response, user.email)
+        client = Client()
+        client.force_login(self.user)
+        response = client.get('/perfil/')
+        self.assertContains(response, 'Informações pessoais')
+        self.assertContains(response, self.user.email)
+        client.force_login(self.without_role)
+        response = client.get('/perfil/')
+        self.assertContains(response, 'A sua conta não tem acesso a este campus', status_code=403)
         response = Client().get('/perfil/')
         self.assertRedirects(response, '/contas/login/?next=/perfil/', fetch_redirect_response=False)
 

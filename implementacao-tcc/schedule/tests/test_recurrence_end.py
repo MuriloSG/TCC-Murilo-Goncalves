@@ -44,7 +44,7 @@ class EndingTestCase(IsolatedCasesMixin, TestCase):
         cls.canceller = user_with('gestor@ifnmg.edu.br', 'gestor', view, permissions.SPACE_ALLOCATION_CANCEL_OCCURRENCE)
         cls.viviane = user_with('viviane@ifnmg.edu.br', 'VIVIANE', view)
         cls.superadmin = user_with('super@ifnmg.edu.br', 'super')
-        User.objects.filter(pk=cls.superadmin.pk).update(is_superadmin=True)
+        cls.superadmin.set_tenant_admin(True)
         cls.superadmin.refresh_from_db()
 
     def setUp(self):

@@ -23,6 +23,8 @@ PHYSICAL_HEADER = '''  layout=neato; overlap=true; splines=line; bgcolor=white; 
   edge [color="#222222"];'''
 
 CONCEPTUAL_ENTITIES = {
+    'Campus': ('Campus', ['id', 'nome', 'sigla', 'slug', 'ativo']),
+    'VinculoCampus': ('Vínculo com o campus', ['id', 'administrador', 'ativo']),
     'Usuario': ('Usuário', ['id', 'nome', 'email', 'nome_de_usuario', 'ativo', 'superadmin']),
     'Perfil': ('Perfil', ['id', 'codigo', 'nome', 'descricao']),
     'Permissao': ('Permissão', ['id', 'codigo', 'descricao']),
@@ -53,6 +55,11 @@ CONCEPTUAL_ENTITIES = {
 
 CONCEPTUAL_FOOTNOTES = ['Solicitacao', 'Usuario']
 
+CONCEPTUAL_NOTES = [
+    'Toda entidade, exceto Usuário, Permissão e Campus, pertence a um campus: '
+    'as ligadas ao Campus, diretamente, e as demais, pelas ligadas a ele.',
+]
+
 # Célula (coluna, linha) de cada entidade, agrupada por módulo: acadêmico à esquerda,
 # espaços e reservas no centro, usuários e administração à direita. A linha 0 fica embaixo.
 CONCEPTUAL_GRID = {
@@ -60,13 +67,14 @@ CONCEPTUAL_GRID = {
     'Faixa': (1, 0), 'Vinculo': (2, 5), 'Docente': (2, 3), 'Ensalamento': (2, 0),
     'Ocorrencia': (6, 1.25), 'Espaco': (3, 1), 'OutroNome': (3, 0), 'Solicitacao': (3, 3),
     'Agendamento': (4, 2), 'Decisao': (4, 1),
+    'Campus': (-0.6, 2.5), 'VinculoCampus': (4.55, 3.35),
     'Usuario': (4, 4), 'Perfil': (5, 4), 'Permissao': (5, 3), 'Auditoria': (5, 5),
     'Importacao': (5, 2), 'Linha': (5, 1), 'Aviso': (3, 5), 'Notificacao': (4, 5),
 }
 
 # Célula do losango dos relacionamentos que não ficam no meio da linha. Sem ele, a linha reta cruzaria outra;
 # com o losango aqui, ela dobra nele e passa pela borda do diagrama.
-CONCEPTUAL_DIAMONDS = {('Ensalamento', 'tem', 'Ocorrencia'): (4, -0.5)}
+CONCEPTUAL_DIAMONDS = {('Ensalamento', 'tem', 'Ocorrencia'): (4, -0.5), ('Campus', 'concede', 'VinculoCampus'): (2.5, 2.3)}
 
 # Geometria em polegadas: tamanho da célula, retângulo da entidade, losango e rótulo de cardinalidade.
 CELL_WIDTH, CELL_HEIGHT = 6.2, 3.4
@@ -85,7 +93,7 @@ PHYSICAL_COLUMNS = [
     ['schedule_teachingassignment', 'outbox_outboxentry', 'schedule_teacher', 'schedule_space', 'schedule_spacename'],
     ['bookings_bookingrequest', 'bookings_booking', 'imports_import', 'imports_importrow', 'schedule_spacedecision', 'schedule_allocationexception'],
     ['audit_auditlog', 'system_settings_systemsetting', 'accounts_user'],
-    ['notices_notification', 'notices_notice', 'accounts_userrole', 'accounts_role', 'accounts_rolepermission', 'accounts_permission'],
+    ['notices_notification', 'notices_notice', 'accounts_membership', 'accounts_role', 'accounts_rolepermission', 'accounts_permission'],
 ]
 
 # Geometria do DER físico em polegadas: linhas da tabela, espaço entre colunas e entre tabelas.
@@ -107,7 +115,7 @@ PHYSICAL_SPACING = {'audit_auditlog': 1.5, 'bookings_booking': 0.25, 'schedule_a
 PHYSICAL_LEFT_BRACKETS = {
     'accounts_rolepermission.permission_id',
     'accounts_rolepermission.role_id',
-    'accounts_userrole.role_id',
+    'accounts_membership.role_id',
     'bookings_booking.request_id',
     'imports_importrow.parent_id',
     'schedule_allocation.semester_id',
@@ -118,7 +126,15 @@ PHYSICAL_LEFT_BRACKETS = {
 }
 
 CONCEPTUAL_RELATIONSHIPS = [
-    ('Usuario', '(0,n)', 'tem', 'Perfil', '(0,1)'),
+    ('Campus', '(1,1)', 'concede', 'VinculoCampus', '(0,n)'),
+    ('Usuario', '(1,1)', 'tem', 'VinculoCampus', '(0,n)'),
+    ('Perfil', '(0,1)', 'define', 'VinculoCampus', '(0,n)'),
+    ('Campus', '(1,1)', 'tem', 'Perfil', '(0,n)'),
+    ('Campus', '(1,1)', 'tem', 'Semestre', '(0,n)'),
+    ('Campus', '(1,1)', 'tem', 'Disciplina', '(0,n)'),
+    ('Campus', '(1,1)', 'tem', 'Curso', '(0,n)'),
+    ('Campus', '(1,1)', 'tem', 'Docente', '(0,n)'),
+    ('Campus', '(1,1)', 'tem', 'Espaco', '(0,n)'),
     ('Perfil', '(0,n)', 'concede', 'Permissao', '(0,n)'),
     ('Semestre', '(1,1)', 'define', 'Faixa', '(0,n)'),
     ('Curso', '(1,1)', 'possui', 'Turma', '(0,n)'),
@@ -342,7 +358,7 @@ def render_conceptual():
         lines.append(f'  c{number} [shape=plain, label="{cardinality}", fontsize=9, pos={pinned(x, y)}];')
     footnotes = ''.join(
         f'* {CONCEPTUAL_ENTITIES[key][0]}({", ".join(CONCEPTUAL_ENTITIES[key][1])})\\l' for key in CONCEPTUAL_FOOTNOTES
-    )
+    ) + ''.join(f'{note}\\l' for note in CONCEPTUAL_NOTES)
     lines.append(f'  label="{footnotes}";')
     lines.append('}')
     return '\n'.join(lines) + '\n'

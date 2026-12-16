@@ -57,12 +57,12 @@ def validate_type(code):
 
 
 def resolve_recipients(destination, role=None, users=()):
-    """Usuários que recebem uma publicação manual, sempre só os ativos."""
-    people = get_user_model().objects.filter(is_active=True)
+    """Usuários que recebem uma publicação manual: só as contas ativas com vínculo ativo com o campus."""
+    people = get_user_model().objects.in_tenant(active=True).filter(is_active=True)
     if destination == catalog.ALL_USERS:
         return people
     if destination == catalog.ROLE:
-        return people.filter(roles=role) if role is not None else people.none()
+        return people.filter(memberships__role=role) if role is not None else people.none()
     if destination == catalog.USERS:
         return people.filter(pk__in=[getattr(person, 'pk', person) for person in users])
     raise UnknownDestination(destination)

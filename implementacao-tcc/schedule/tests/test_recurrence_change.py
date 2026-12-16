@@ -58,7 +58,7 @@ class RecurrenceTestCase(IsolatedCasesMixin, TestCase):
             'analista@ifnmg.edu.br', 'analista', permissions.BOOKING_VIEW, permissions.BOOKING_REQUEST, permissions.BOOKING_REVIEW,
         )
         cls.superadmin = user_with('super@ifnmg.edu.br', 'super')
-        User.objects.filter(pk=cls.superadmin.pk).update(is_superadmin=True)
+        cls.superadmin.set_tenant_admin(True)
         cls.superadmin.refresh_from_db()
 
     def setUp(self):

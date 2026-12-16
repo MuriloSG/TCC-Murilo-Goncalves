@@ -7,7 +7,7 @@ from accounts.models import (
     Permission,
     Role,
     User,
-    UserRole,
+    Membership,
 )
 from accounts.tests.roles import management_role, requester_role
 from audit import catalog
@@ -153,18 +153,20 @@ class PermissionTests(IsolatedCasesMixin, TestCase):
                         Permission.objects.create(code=code, description='Teste')
 
 
-class UserRoleTests(TestCase):
+class MembershipTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create(email='maria@ifnmg.edu.br', name='Maria')
         cls.teacher = requester_role()
         cls.administrator = management_role()
 
-    def test_database_rejects_second_role(self):
-        UserRole.objects.create(user=self.user, role=self.teacher)
+    def test_database_rejects_a_second_membership_in_the_campus_and_one_without_role_or_admin(self):
+        Membership.objects.create(user=self.user, role=self.teacher)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            UserRole.objects.create(user=self.user, role=self.administrator)
-        self.assertEqual(list(self.user.roles.all()), [self.teacher])
+            Membership.objects.create(user=self.user, role=self.administrator)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Membership.objects.filter(user=self.user).update(role=None)
+        self.assertEqual(self.user.role, self.teacher)
 
 
 class RegisterTests(IsolatedCasesMixin, TestCase):
@@ -181,7 +183,7 @@ class RegisterTests(IsolatedCasesMixin, TestCase):
             self.assertTrue(user.is_active)
             self.assertFalse(user.is_superadmin)
             self.assertFalse(user.has_usable_password())
-            self.assertEqual(list(user.roles.all()), [self.teacher])
+            self.assertEqual([user.role], [self.teacher])
             self.assertEqual(user.role, self.teacher)
         with self.case('normaliza e-mail e nome'):
             user = User.objects.register(email=' Maria@IFNMG.edu.br ', name='  Maria  ', role=self.teacher)
@@ -235,7 +237,7 @@ class RegisterTests(IsolatedCasesMixin, TestCase):
                         User.objects.register(**data)
                     self.assertIn(label.split()[-1], raised.exception.message_dict)
             self.assertFalse(User.objects.exists())
-            self.assertFalse(UserRole.objects.exists())
+            self.assertFalse(Membership.objects.exists())
         with self.case('e-mail em uso'):
             User.objects.register(email='maria@ifnmg.edu.br', name='Maria', role=self.teacher)
             User.objects.filter(email='maria@ifnmg.edu.br').update(is_active=False)
@@ -243,7 +245,7 @@ class RegisterTests(IsolatedCasesMixin, TestCase):
                 User.objects.register(email='MARIA@ifnmg.edu.br', name='Outra', role=self.administrator)
             self.assertTrue(raised.exception.messages)
             self.assertEqual(User.objects.count(), 1)
-            self.assertEqual(UserRole.objects.count(), 1)
+            self.assertEqual(Membership.objects.count(), 1)
 
 
 class UpdateDetailsTests(IsolatedCasesMixin, TestCase):

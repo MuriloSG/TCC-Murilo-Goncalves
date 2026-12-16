@@ -23,7 +23,7 @@ Na raiz do projeto:
 ```bash
 make up                                # constrói as imagens, sobe os containers e gera o CSS
 make migrate                           # aplica as migrations e cria os perfis e as permissões
-make manage cmd="create_superadmin"    # cria o primeiro superadmin (pede e-mail, nome e senha)
+make manage cmd="create_superadmin"    # cria o primeiro superadmin, administrador do Campus Salinas (pede e-mail, nome e senha)
 ```
 
 Depois:
@@ -32,7 +32,7 @@ Depois:
 - `http://salinas.localhost:8000/contas/login/` é a entrada do sistema, com o e-mail e a senha do superadmin.
 - Cadastre um servidor de e-mail em **Configurações > E-mail** (veja [E-mails no desenvolvimento](#e-mails-no-desenvolvimento)). Sem isso nenhum e-mail sai, nem nos logs.
 
-Para conceder ou retirar o superadmin de um usuário existente: `make manage cmd="set_superadmin maria@ifnmg.edu.br --grant"` (ou `--revoke`).
+O acesso a cada campus vem do vínculo da conta com ele, com o perfil ou como administrador do campus; o superadmin é o administrador da plataforma e não tem acesso implícito aos campi. Para tornar um usuário administrador de um campus: `make manage cmd="set_campus_admin maria@ifnmg.edu.br --campus salinas --grant"` (ou `--revoke`). Para conceder ou retirar o superadmin: `make manage cmd="set_superadmin maria@ifnmg.edu.br --grant"` (ou `--revoke`).
 
 ## Comandos
 

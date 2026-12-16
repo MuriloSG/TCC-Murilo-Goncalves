@@ -45,7 +45,7 @@ class NoticeForm(forms.Form):
     )
     users = UserChoiceField(
         label='Usuários',
-        queryset=User.objects.filter(is_active=True).order_by('name'),
+        queryset=User.objects.in_tenant(active=True).filter(is_active=True).order_by('name'),
         required=False,
         help_text='Usado quando os destinatários são usuários específicos. Só usuários ativos aparecem aqui.',
         widget=forms.SelectMultiple(

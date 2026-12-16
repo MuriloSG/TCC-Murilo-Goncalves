@@ -77,6 +77,7 @@ class SuperadminProtectionViewTests(IsolatedCasesMixin, TestCase):
         cls.superadmin.set_superadmin(True)
         cls.other_superadmin = User.objects.register(email='outro@ifnmg.edu.br', name='Outro', role=teacher)
         cls.other_superadmin.set_superadmin(True)
+        cls.other_superadmin.set_tenant_admin(True)
 
     def edit_url(self, user):
         return f'/usuarios/{user.pk}/editar/'

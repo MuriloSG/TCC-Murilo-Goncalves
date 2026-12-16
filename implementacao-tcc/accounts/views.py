@@ -192,7 +192,9 @@ class UserListView(ListView):
         self.term, self.status = self.filters.criteria()
 
     def get_queryset(self):
-        return User.objects.search(self.term, self.status).prefetch_related('roles').order_by('name', 'email')
+        return (
+            User.objects.in_tenant().with_membership_details().search(self.term, self.status).order_by('name', 'email')
+        )
 
     def get_template_names(self):
         if self.request.htmx and self.request.htmx.target == self.table_target:
@@ -203,7 +205,7 @@ class UserListView(ListView):
         context = super().get_context_data(
             filters=self.filters,
             filtered=bool(self.term) or self.status != 'todos',
-            total=User.objects.count(),
+            total=User.objects.in_tenant().count(),
             table_target=self.table_target,
             **kwargs,
         )
@@ -230,6 +232,13 @@ class UserCreateView(OperationFormView):
             email=data['email'], name=data['name'], role=data['role'], username=data['username'],
             executor=self.request.user, password=data['password1'] or None,
         )
+        if user.associated:
+            messages.success(
+                self.request,
+                f'{user.email} já tinha conta na plataforma e passou a ter acesso a este campus com o perfil '
+                f'{data["role"]}. Os dados da conta e a senha continuam os mesmos.',
+            )
+            return
         if user.has_usable_password():
             messages.success(self.request, f'Usuário {user.email} cadastrado com a senha provisória informada.')
             return
@@ -239,10 +248,18 @@ class UserCreateView(OperationFormView):
         )
 
 
-class UserUpdateView(OperationFormView):
+class CampusUserMixin:
+    """Procura o alvo só entre as contas com vínculo com o campus; as dos outros campi respondem 404."""
+
+    model = User
+
+    def get_target_queryset(self):
+        return User.objects.in_tenant()
+
+
+class UserUpdateView(CampusUserMixin, OperationFormView):
     permission_required = permissions.USER_EDIT
     audit_resource = catalog.USER
-    model = User
     template_name = 'accounts/user_form.html'
     modal_template_name = 'accounts/user_form_modal.html'
     success_url = reverse_lazy('user_list')
@@ -259,10 +276,9 @@ class UserUpdateView(OperationFormView):
         messages.success(self.request, f'Dados de {self.target.email} atualizados.')
 
 
-class UserRoleView(OperationFormView):
+class UserRoleView(CampusUserMixin, OperationFormView):
     permission_required = permissions.USER_CHANGE_ROLE
     audit_resource = catalog.USER
-    model = User
     template_name = 'accounts/user_form.html'
     modal_template_name = 'accounts/user_form_modal.html'
     success_url = reverse_lazy('user_list')
@@ -277,10 +293,9 @@ class UserRoleView(OperationFormView):
         messages.success(self.request, f'Perfil de {self.target.email} alterado para {data["role"]}.')
 
 
-class UserStatusView(ConfirmedActionView):
+class UserStatusView(CampusUserMixin, ConfirmedActionView):
     permission_required = permissions.USER_CHANGE_STATUS
     audit_resource = catalog.USER
-    model = User
     template_name = 'accounts/user_status_confirm.html'
     modal_template_name = 'accounts/user_status_modal.html'
     success_url = reverse_lazy('user_list')
@@ -313,7 +328,7 @@ class RoleListView(ListView):
     context_object_name = 'roles'
 
     def get_queryset(self):
-        return Role.objects.annotate(user_count=Count('user_roles')).order_by('name')
+        return Role.objects.annotate(user_count=Count('memberships')).order_by('name')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -329,7 +344,7 @@ class RoleDetailView(DetailView):
     context_object_name = 'role'
 
     def get_queryset(self):
-        return Role.objects.annotate(user_count=Count('user_roles'))
+        return Role.objects.annotate(user_count=Count('memberships'))
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(permissions=self.object.permissions.order_by('code'), **kwargs)
@@ -395,7 +410,7 @@ class RolePermissionsView(RoleFormView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(
-            user_count=self.target.user_roles.count(),
+            user_count=self.target.memberships.count(),
             step=2 if self.request.GET.get('etapa') == '2' else None,
             **kwargs,
         )

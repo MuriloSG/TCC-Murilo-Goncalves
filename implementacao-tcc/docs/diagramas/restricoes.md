@@ -6,6 +6,8 @@ Constraints e índices que o diagrama não representa, com o SQL que o Django ex
 
 | Tabela | Nome | SQL |
 |---|---|---|
+| `accounts_membership` | `membership_user_tenant_unique` | `ALTER TABLE "accounts_membership" ADD CONSTRAINT "membership_user_tenant_unique" UNIQUE ("tenant_id", "user_id")` |
+| `accounts_membership` | `membership_role_or_admin` | `ALTER TABLE "accounts_membership" ADD CONSTRAINT "membership_role_or_admin" CHECK (("role_id" IS NOT NULL OR "is_tenant_admin"))` |
 | `accounts_permission` | `permission_code_format` | `ALTER TABLE "accounts_permission" ADD CONSTRAINT "permission_code_format" CHECK ("code"::text ~ E'^[A-Z]+(_[A-Z]+)*\\.[A-Z]+(_[A-Z]+)*$')` |
 | `accounts_role` | `role_code_format` | `ALTER TABLE "accounts_role" ADD CONSTRAINT "role_code_format" CHECK ("code"::text ~ '^[A-Z]+(_[A-Z]+)*$')` |
 | `accounts_role` | `role_code_unique_per_tenant` | `ALTER TABLE "accounts_role" ADD CONSTRAINT "role_code_unique_per_tenant" UNIQUE ("tenant_id", "code")` |
@@ -13,8 +15,6 @@ Constraints e índices que o diagrama não representa, com o SQL que o Django ex
 | `accounts_rolepermission` | `role_permission_unique` | `ALTER TABLE "accounts_rolepermission" ADD CONSTRAINT "role_permission_unique" UNIQUE ("role_id", "permission_id")` |
 | `accounts_user` | `user_email_unique_ci` | `CREATE UNIQUE INDEX "user_email_unique_ci" ON "accounts_user" ((LOWER("email")))` |
 | `accounts_user` | `user_username_unique_ci` | `CREATE UNIQUE INDEX "user_username_unique_ci" ON "accounts_user" ((LOWER("username")))` |
-| `accounts_userrole` | `user_role_unique` | `ALTER TABLE "accounts_userrole" ADD CONSTRAINT "user_role_unique" UNIQUE ("user_id", "role_id")` |
-| `accounts_userrole` | `user_role_one_per_user` | `ALTER TABLE "accounts_userrole" ADD CONSTRAINT "user_role_one_per_user" UNIQUE ("user_id")` |
 | `audit_auditlog` | `audit_log_created_idx` | `CREATE INDEX "audit_log_created_idx" ON "audit_auditlog" ("created_at" DESC)` |
 | `audit_auditlog` | `audit_log_user_idx` | `CREATE INDEX "audit_log_user_idx" ON "audit_auditlog" ("user_id", "created_at" DESC)` |
 | `audit_auditlog` | `audit_log_action_idx` | `CREATE INDEX "audit_log_action_idx" ON "audit_auditlog" ("action", "created_at" DESC)` |

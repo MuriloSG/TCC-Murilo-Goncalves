@@ -12,7 +12,7 @@ from accounts.models import (
     Role,
     RolePermission,
     User,
-    UserRole,
+    Membership,
     administrative_continuity,
     deferred_administrative_continuity,
     ensure_administrative_continuity,
@@ -21,10 +21,15 @@ from config.testing import IsolatedCasesMixin, context_thread
 from accounts.tests.roles import MANAGEMENT_PERMISSIONS, management_role, requester_role
 
 
-def create_user(email, role, **fields):
-    user = User.objects.create(email=email, name=email.partition('@')[0], **fields)
-    UserRole.objects.create(user=user, role=role)
+def create_user(email, role, is_superadmin=False, is_active=True):
+    """Conta com vínculo no campus; `is_superadmin` também a torna administradora dele, e `is_active` é do vínculo."""
+    user = User.objects.create(email=email, name=email.partition('@')[0], is_superadmin=is_superadmin)
+    Membership.objects.create(user=user, role=role, is_tenant_admin=is_superadmin, is_active=is_active)
     return User.objects.get(pk=user.pk)
+
+
+def campus_active(user):
+    return Membership.objects.get(user=user).is_active
 
 
 def capable_emails():
@@ -94,26 +99,26 @@ class DeactivationTests(ContinuityTestCase):
             self.assertIsInstance(raised.exception, ValidationError)
             self.assertTrue(raised.exception.messages)
             self.assertTrue(admin.is_active)
-            self.assertTrue(User.objects.get(pk=admin.pk).is_active)
+            self.assertTrue(campus_active(admin))
         with self.case('último superadmin'):
             superadmin = create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
             with self.assertRaises(AdministrativeContinuityViolation):
                 superadmin.deactivate()
-            self.assertTrue(User.objects.get(pk=superadmin.pk).is_active)
+            self.assertTrue(campus_active(superadmin))
         with self.case('superadmin inativo não conta'):
             create_user('super@ifnmg.edu.br', self.administrator, is_superadmin=True, is_active=False)
             admin = create_user('admin@ifnmg.edu.br', self.administrator)
             with self.assertRaises(AdministrativeContinuityViolation):
                 admin.deactivate()
-            self.assertTrue(User.objects.get(pk=admin.pk).is_active)
+            self.assertTrue(campus_active(admin))
 
     def test_deactivation_allowed_when_another_user_is_capable(self):
         with self.case('outro administrador'):
             first = create_user('um@ifnmg.edu.br', self.administrator)
             second = create_user('dois@ifnmg.edu.br', self.administrator)
             first.deactivate()
-            self.assertFalse(first.is_active)
-            self.assertFalse(User.objects.get(pk=first.pk).is_active)
+            self.assertTrue(first.is_active)
+            self.assertFalse(campus_active(first))
             self.assertEqual(capable_emails(), {second.email})
         with self.case('perfil próprio conta'):
             for code in permissions.ADMINISTRATIVE_CAPABILITY:
@@ -121,7 +126,7 @@ class DeactivationTests(ContinuityTestCase):
             create_user('coord@ifnmg.edu.br', self.coordination)
             superadmin = create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
             superadmin.deactivate()
-            self.assertFalse(User.objects.get(pk=superadmin.pk).is_active)
+            self.assertFalse(campus_active(superadmin))
 
     def test_deactivation_keeps_the_data_and_drops_the_permissions(self):
         with self.case('mantém os dados'):
@@ -134,12 +139,13 @@ class DeactivationTests(ContinuityTestCase):
             user.deactivate()
 
             after = User.objects.get(pk=user.pk)
-            self.assertFalse(after.is_active)
+            self.assertTrue(after.is_active)
+            self.assertFalse(campus_active(user))
             self.assertEqual(
                 (after.name, after.email, after.password, after.is_superadmin),
                 (before.name, before.email, before.password, before.is_superadmin),
             )
-            self.assertEqual(list(after.roles.all()), [self.teacher])
+            self.assertEqual([after.role], [self.teacher])
         with self.case('não sobrescreve outros campos'):
             create_user('admin@ifnmg.edu.br', self.administrator)
             user = create_user('docente@ifnmg.edu.br', self.teacher)
@@ -162,58 +168,59 @@ class DeactivationTests(ContinuityTestCase):
             user.reactivate()
 
             reloaded = User.objects.get(pk=user.pk)
-            self.assertTrue(reloaded.is_active)
+            self.assertTrue(campus_active(user))
             self.assertTrue(reloaded.is_superadmin)
             self.assertTrue(reloaded.check_password('Senha-forte-123'))
-            self.assertEqual(list(reloaded.roles.all()), [self.teacher])
+            self.assertEqual([reloaded.role], [self.teacher])
             self.assertEqual(capable_emails(), {user.email})
         with self.case('sem a trava'):
             user = create_user('docente@ifnmg.edu.br', self.teacher, is_active=False)
             self.assertEqual(capable_emails(), set())
             user.reactivate()
-            self.assertTrue(User.objects.get(pk=user.pk).is_active)
+            self.assertTrue(campus_active(user))
 
 
-class SuperadminStatusTests(ContinuityTestCase):
-    def test_grant_and_refused_removal_of_the_last_superadmin(self):
+class TenantAdminTests(ContinuityTestCase):
+    def test_grant_and_refused_removal_of_the_last_campus_admin(self):
         with self.case('conceder'):
             user = create_user('docente@ifnmg.edu.br', self.teacher)
             self.assertFalse(user.has_perm(permissions.ROLE_VIEW))
-            user.set_superadmin(True)
+            user.set_tenant_admin(True)
             self.assertTrue(user.has_perm(permissions.ROLE_VIEW))
-            self.assertTrue(user.is_superadmin)
+            self.assertTrue(User.objects.get(pk=user.pk).has_administrative_capability())
+        with self.case('retirar o último'):
+            admin = create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
+            with self.assertRaises(AdministrativeContinuityViolation):
+                admin.set_tenant_admin(False)
+            self.assertTrue(Membership.objects.get(user=admin).is_tenant_admin)
+        with self.case('vínculo sem perfil'):
+            create_user('admin@ifnmg.edu.br', self.administrator)
+            user = User.objects.create(email='novo@ifnmg.edu.br', name='Novo')
+            user.set_tenant_admin(True)
+            with self.assertRaises(ValidationError):
+                user.set_tenant_admin(False)
+            self.assertTrue(Membership.objects.get(user=user).is_tenant_admin)
+        with self.case('só o administrador do campus promove'):
+            executor = create_user('admin@ifnmg.edu.br', self.administrator)
+            target = create_user('docente@ifnmg.edu.br', self.teacher)
+            with self.assertRaises(ValidationError):
+                target.set_tenant_admin(True, executor=executor)
+            self.assertFalse(Membership.objects.get(user=target).is_tenant_admin)
+
+    def test_platform_admin_flag_does_not_change_campus_access(self):
+        with self.case('superadmin sem administração do campus'):
+            create_user('admin@ifnmg.edu.br', self.administrator)
+            user = create_user('docente@ifnmg.edu.br', self.teacher)
+            user.set_superadmin(True)
             reloaded = User.objects.get(pk=user.pk)
             self.assertTrue(reloaded.is_superadmin)
-            self.assertTrue(reloaded.has_administrative_capability())
-        with self.case('retirar o último'):
-            superadmin = create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
-            with self.assertRaises(AdministrativeContinuityViolation):
-                superadmin.set_superadmin(False)
-            self.assertTrue(superadmin.is_superadmin)
-            self.assertTrue(User.objects.get(pk=superadmin.pk).is_superadmin)
-
-    def test_removing_superadmin_allowed_while_someone_stays_capable(self):
-        with self.case('outro administrador'):
-            create_user('admin@ifnmg.edu.br', self.administrator)
-            superadmin = create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
-            superadmin.set_superadmin(False)
-            self.assertFalse(User.objects.get(pk=superadmin.pk).is_superadmin)
-        with self.case('continua capaz pelo perfil'):
-            superadmin = create_user('super@ifnmg.edu.br', self.administrator, is_superadmin=True)
-            superadmin.set_superadmin(False)
-            reloaded = User.objects.get(pk=superadmin.pk)
+            self.assertFalse(reloaded.has_perm(permissions.ROLE_VIEW))
+        with self.case('retirar o superadmin não passa pela continuidade'):
+            admin = create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
+            admin.set_superadmin(False)
+            reloaded = User.objects.get(pk=admin.pk)
             self.assertFalse(reloaded.is_superadmin)
             self.assertTrue(reloaded.has_administrative_capability())
-        with self.case('nenhuma regra exige superadmin ativo'):
-            create_user('admin@ifnmg.edu.br', self.administrator)
-            first = create_user('um@ifnmg.edu.br', self.teacher, is_superadmin=True)
-            second = create_user('dois@ifnmg.edu.br', self.teacher, is_superadmin=True)
-
-            first.set_superadmin(False)
-            second.deactivate()
-
-            self.assertFalse(User.objects.filter(is_active=True, is_superadmin=True).exists())
-            self.assertEqual(capable_emails(), {'admin@ifnmg.edu.br'})
 
 
 class ChangeRoleTests(ContinuityTestCase):
@@ -224,8 +231,8 @@ class ChangeRoleTests(ContinuityTestCase):
             for role in (self.administrator, self.coordination):
                 with self.subTest(role.code):
                     user.change_role(role)
-                    self.assertEqual(list(User.objects.get(pk=user.pk).roles.all()), [role])
-                    self.assertEqual(UserRole.objects.filter(user=user).count(), 1)
+                    self.assertEqual([User.objects.get(pk=user.pk).role], [role])
+                    self.assertEqual(Membership.objects.filter(user=user).count(), 1)
         with self.case('atualiza as permissões da instância'):
             superadmin = create_user('super@ifnmg.edu.br', self.teacher, is_superadmin=True)
             user = create_user('docente@ifnmg.edu.br', self.teacher)
@@ -238,14 +245,14 @@ class ChangeRoleTests(ContinuityTestCase):
             user = create_user('docente@ifnmg.edu.br', self.teacher)
             with self.assertRaises(ValidationError):
                 user.change_role(None)
-            self.assertEqual(list(User.objects.get(pk=user.pk).roles.all()), [self.teacher])
+            self.assertEqual([User.objects.get(pk=user.pk).role], [self.teacher])
 
     def test_change_role_keeps_someone_capable(self):
         with self.case('último capaz pelo perfil'):
             admin = create_user('admin@ifnmg.edu.br', self.administrator)
             with self.assertRaises(AdministrativeContinuityViolation):
                 admin.change_role(self.teacher)
-            self.assertEqual(list(User.objects.get(pk=admin.pk).roles.all()), [self.administrator])
+            self.assertEqual([User.objects.get(pk=admin.pk).role], [self.administrator])
             self.assertTrue(admin.has_perm(permissions.USER_VIEW))
         with self.case('último superadmin troca de perfil'):
             superadmin = create_user('super@ifnmg.edu.br', self.administrator, is_superadmin=True)
@@ -276,8 +283,8 @@ class ContinuityGuardTests(ContinuityTestCase):
             admin = create_user('admin@ifnmg.edu.br', self.administrator)
             teacher = create_user('docente@ifnmg.edu.br', self.teacher)
             with administrative_continuity():
-                User.objects.filter(pk=admin.pk).update(is_active=False)
-                User.objects.filter(pk=teacher.pk).update(is_superadmin=True)
+                Membership.objects.filter(user=admin).update(is_active=False)
+                Membership.objects.filter(user=teacher).update(is_tenant_admin=True)
             self.assertEqual(capable_emails(), {teacher.email})
 
 
@@ -320,8 +327,8 @@ class ConcurrentDeactivationTests(TransactionTestCase):
         worker.join(10)
         self.assertFalse(worker.is_alive())
         self.assertEqual(result['outcome'], 'refused')
-        self.assertFalse(User.objects.get(pk=first.pk).is_active)
-        self.assertTrue(User.objects.get(pk=second.pk).is_active)
+        self.assertFalse(campus_active(first))
+        self.assertTrue(campus_active(second))
         self.assertEqual(capable_emails(), {second.email})
 
     def wait_until_blocked(self, pid, timeout=10):

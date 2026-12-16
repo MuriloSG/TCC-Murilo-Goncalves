@@ -1,7 +1,7 @@
 from django.test import TestCase
 from config.testing import IsolatedCasesMixin
 
-from accounts.models import Role, User
+from accounts.models import Membership, Role, User
 from accounts.tests.roles import management_role, requester_role
 from audit import catalog as audit_catalog
 from audit.models import AuditLog
@@ -74,6 +74,7 @@ class ReviewStepTests(PublishTestCase):
         with self.case('chaves sem separador de milhar'):
             role = Role.objects.create(pk=1234, code='EXTENSAO', name='Extensão')
             user = User.objects.create(pk=1235, email='caio@ifnmg.edu.br', name='Caio')
+            Membership.objects.create(user=user, role=role)
             cases = (
                 (dict(destination=catalog.ROLE, role=role.pk), '<input type="hidden" name="role" value="1234">'),
                 (dict(destination=catalog.USERS, users=[user.pk]), '<input type="hidden" name="users" value="1235">'),

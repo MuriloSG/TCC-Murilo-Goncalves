@@ -51,7 +51,7 @@ class CancelTestCase(IsolatedCasesMixin, TestCase):
         cls.plain = user_with('leitor@ifnmg.edu.br', 'leitor', view)
         cls.outsider = user_with('fora@ifnmg.edu.br', 'Viviane Fora')
         cls.superadmin = user_with('super@ifnmg.edu.br', 'super')
-        User.objects.filter(pk=cls.superadmin.pk).update(is_superadmin=True)
+        cls.superadmin.set_tenant_admin(True)
         cls.superadmin.refresh_from_db()
 
     def cancel_url(self, day=MONDAY, *allocations):

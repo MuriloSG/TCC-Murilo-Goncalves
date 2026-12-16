@@ -5,7 +5,7 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 
 from accounts import permissions
-from accounts.models import Role, User
+from accounts.models import Membership, Role, User
 from config.testing import IsolatedCasesMixin
 from accounts.tests.roles import management_role, requester_role
 
@@ -95,13 +95,16 @@ class SetSuperadminTests(IsolatedCasesMixin, TestCase):
             self.assertFalse(user.is_superadmin)
 
     def test_refusals(self):
-        with self.case('continuidade'):
+        with self.case('continuidade do campus'):
             user = User.objects.register(email='super@ifnmg.edu.br', name='Super', role=self.teacher)
-            user.set_superadmin(True)
+            user.set_tenant_admin(True)
             with self.assertRaisesMessage(CommandError, 'capacidade administrativa'):
-                self.call('super@ifnmg.edu.br', '--revoke')
-            user.refresh_from_db()
-            self.assertTrue(user.is_superadmin)
+                call_command('set_campus_admin', 'super@ifnmg.edu.br', '--campus', 'salinas', '--revoke', stdout=StringIO())
+            self.assertEqual(Membership.objects.get(user=user).is_tenant_admin, True)
+        with self.case('administrador do campus pelo comando'):
+            user = User.objects.register(email='maria@ifnmg.edu.br', name='Maria', role=self.teacher)
+            call_command('set_campus_admin', 'maria@ifnmg.edu.br', '--campus', 'salinas', '--grant', stdout=StringIO())
+            self.assertEqual(Membership.objects.get(user=user).is_tenant_admin, True)
         with self.case('e-mail desconhecido'):
             with self.assertRaisesMessage(CommandError, 'Não existe usuário'):
                 self.call('ninguem@ifnmg.edu.br', '--grant')
@@ -155,7 +158,7 @@ class DeleteUsersTests(IsolatedCasesMixin, TestCase):
         self.assertIsNone(kept.resolved_by)
         self.assertFalse(AuditLog.objects.filter(user_id=self.user.pk).exists())
         self.assertTrue(AuditLog.objects.filter(resource_id=str(self.user.pk), user=None).exists())
-        self.assertFalse(self.superadmin.roles.exists())
+        self.assertIsNone(self.superadmin.role)
 
     def test_refusals_keep_everything(self):
         with self.case('sem superadmin ativo'):

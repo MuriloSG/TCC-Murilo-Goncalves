@@ -12,7 +12,7 @@ from accounts.models import (
     normalize_username,
     deferred_administrative_continuity,
     ensure_administrative_continuity,
-    lock_active_users,
+    lock_tenant_memberships,
     validate_institutional_email,
 )
 from audit import catalog
@@ -46,8 +46,8 @@ class UserImport(ImportDefinition):
         return deferred_administrative_continuity()
 
     def lock(self, rows, executor):
-        """Trava os usuários ativos, pela continuidade administrativa, e os do arquivo."""
-        lock_active_users()
+        """Trava os vínculos do campus, pela continuidade administrativa, e as contas do arquivo."""
+        lock_tenant_memberships()
         emails = [self.normalize_identifier(row.values['E-mail']) for row in rows]
         list(User.objects.filter(email__in=emails).order_by('pk').select_for_update().values_list('pk', flat=True))
 
@@ -84,12 +84,15 @@ class UserImport(ImportDefinition):
     def execute_row(self, values, executor):
         cleaned, errors = self.clean_values(values)
         user = User.objects.filter(email__iexact=cleaned['email']).first()
-        if user is None:
+        if user is None or user.membership() is None:
             return self.create(cleaned, errors, executor)
         return self.update(user, cleaned, errors, executor)
 
     def create(self, cleaned, errors, executor):
-        """Planeja o cadastro; o domínio institucional só é exigido aqui, e não na atualização."""
+        """Planeja o cadastro no campus; o domínio institucional só é exigido aqui, e não na atualização.
+
+        Conta que já existe na plataforma sem vínculo com o campus é associada a ele, sem mudar os dados dela.
+        """
         if not any(error.column == 'E-mail' for error in errors):
             try:
                 validate_institutional_email(cleaned['email'])
@@ -126,7 +129,7 @@ class UserImport(ImportDefinition):
     def update(self, user, cleaned, errors, executor):
         """Planeja a atualização; nome de usuário vazio mantém o valor atual."""
         plan = RowPlan(target=user.pk, errors=errors)
-        if not user.is_active:
+        if not (user.is_active and user.membership().is_active):
             plan.warnings.append(INACTIVE_USER)
         name, role, username = cleaned.get('name'), cleaned['role'], cleaned['username']
         current_role = user.role

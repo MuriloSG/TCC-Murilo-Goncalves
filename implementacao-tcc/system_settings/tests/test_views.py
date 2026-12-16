@@ -26,7 +26,7 @@ class SmtpViewTests(IsolatedCasesMixin, TestCase):
         cls.user = User.objects.register(
             email='admin@ifnmg.edu.br', name='Ana Souza', role=management_role(),
         )
-        cls.user.set_superadmin(True)
+        cls.user.set_tenant_admin(True)
 
     def setUp(self):
         self.client.force_login(self.user)

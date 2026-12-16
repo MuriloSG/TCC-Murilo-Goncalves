@@ -4,7 +4,7 @@ from django.contrib.messages import get_messages
 from django.test import TestCase
 
 from accounts import permissions
-from accounts.models import Role, User
+from accounts.models import Membership, Role, User
 from config.testing import IsolatedCasesMixin
 from accounts.tests.roles import requester_role
 
@@ -85,7 +85,7 @@ class FormModalTests(ModalTestCase):
 
     def snapshot(self):
         return (
-            list(User.objects.order_by('pk').values_list('name', 'email', 'user_roles__role')),
+            list(User.objects.order_by('pk').values_list('name', 'email', 'memberships__role')),
             list(Role.objects.order_by('pk').values_list('code', 'name', 'description')),
             list(Role.objects.get(pk=self.role.pk).permissions.values_list('code', flat=True)),
         )
@@ -184,7 +184,7 @@ class ConfirmationModalTests(ModalTestCase):
             self.assertContains(response, 'Desativar usuário</button>')
             response = self.client.post(f'/usuarios/{self.target.pk}/desativar/', headers=HTMX)
             self.assertClientRedirect(response, '/usuarios/')
-            self.assertFalse(User.objects.get(pk=self.target.pk).is_active)
+            self.assertFalse(Membership.objects.get(user=self.target).is_active)
         with self.case('reativação'):
             self.target.deactivate()
             response = self.client.get(f'/usuarios/{self.target.pk}/reativar/', headers=HTMX)

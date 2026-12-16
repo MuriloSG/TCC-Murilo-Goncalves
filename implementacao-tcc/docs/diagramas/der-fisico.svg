@@ -10,79 +10,113 @@
 <title>fisico</title>
 <polygon fill="white" stroke="transparent" points="-28.8,28.8 -28.8,-1933.81 3016.18,-1933.81 3016.18,28.8 -28.8,28.8"/>
 <text text-anchor="start" x="8" y="-7" font-family="Helvetica,sans-Serif" font-size="10.00">● chave primária &#160;&#160;◆ chave estrangeira &#160;&#160;○ coluna</text>
-<!-- accounts_permission -->
+<!-- accounts_membership -->
 <g id="node1" class="node">
+<title>accounts_membership</title>
+<polyline fill="none" stroke="black" points="2561.92,-1415.65 2948.92,-1415.65 "/>
+<text text-anchor="start" x="2691.92" y="-1424.15" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_membership</text>
+<text text-anchor="start" x="2564.92" y="-1405.15" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#3b4fa8">●</text>
+<text text-anchor="start" x="2574.92" y="-1405.15" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
+<text text-anchor="start" x="2578.92" y="-1405.15" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">id</text>
+<text text-anchor="start" x="2682.92" y="-1404.15" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2863.92" y="-1404.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2929.92" y="-1404.15" font-family="Helvetica,sans-Serif" font-size="10.00">PK</text>
+<text text-anchor="start" x="2564.92" y="-1386.15" font-family="Helvetica,sans-Serif" font-size="10.00">◆ tenant_id</text>
+<text text-anchor="start" x="2682.92" y="-1386.15" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2863.92" y="-1386.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2929.92" y="-1386.15" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
+<text text-anchor="start" x="2564.92" y="-1368.15" font-family="Helvetica,sans-Serif" font-size="10.00">◆ user_id</text>
+<text text-anchor="start" x="2682.92" y="-1368.15" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2863.92" y="-1368.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2929.92" y="-1368.15" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
+<text text-anchor="start" x="2564.92" y="-1350.15" font-family="Helvetica,sans-Serif" font-size="10.00">◆ role_id</text>
+<text text-anchor="start" x="2682.92" y="-1350.15" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2863.92" y="-1350.15" font-family="Helvetica,sans-Serif" font-size="10.00">NULL</text>
+<text text-anchor="start" x="2929.92" y="-1350.15" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
+<text text-anchor="start" x="2564.92" y="-1332.15" font-family="Helvetica,sans-Serif" font-size="10.00">○ is_tenant_admin</text>
+<text text-anchor="start" x="2682.92" y="-1332.15" font-family="Helvetica,sans-Serif" font-size="10.00">BOOLEAN</text>
+<text text-anchor="start" x="2863.92" y="-1332.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2564.92" y="-1314.15" font-family="Helvetica,sans-Serif" font-size="10.00">○ is_active</text>
+<text text-anchor="start" x="2682.92" y="-1314.15" font-family="Helvetica,sans-Serif" font-size="10.00">BOOLEAN</text>
+<text text-anchor="start" x="2863.92" y="-1314.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2564.92" y="-1296.15" font-family="Helvetica,sans-Serif" font-size="10.00">○ created_at</text>
+<text text-anchor="start" x="2682.92" y="-1296.15" font-family="Helvetica,sans-Serif" font-size="10.00">TIMESTAMP WITH TIME ZONE</text>
+<text text-anchor="start" x="2863.92" y="-1296.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<polygon fill="none" stroke="black" points="2560.42,-1288.65 2560.42,-1436.65 2949.42,-1436.65 2949.42,-1288.65 2560.42,-1288.65"/>
+</g>
+<!-- accounts_permission -->
+<g id="node2" class="node">
 <title>accounts_permission</title>
-<polyline fill="none" stroke="black" points="2562.33,-1010 2837.33,-1010 "/>
-<text text-anchor="start" x="2640.83" y="-1018.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_permission</text>
-<text text-anchor="start" x="2565.33" y="-999.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#3b4fa8">●</text>
-<text text-anchor="start" x="2575.33" y="-999.5" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
-<text text-anchor="start" x="2579.33" y="-999.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">id</text>
-<text text-anchor="start" x="2658.33" y="-998.5" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2752.33" y="-998.5" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2818.33" y="-998.5" font-family="Helvetica,sans-Serif" font-size="10.00">PK</text>
-<text text-anchor="start" x="2565.33" y="-980.5" font-family="Helvetica,sans-Serif" font-size="10.00">○ code</text>
-<text text-anchor="start" x="2658.33" y="-980.5" font-family="Helvetica,sans-Serif" font-size="10.00">VARCHAR(100)</text>
-<text text-anchor="start" x="2752.33" y="-980.5" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2818.33" y="-980.5" font-family="Helvetica,sans-Serif" font-size="10.00">UK</text>
-<text text-anchor="start" x="2565.33" y="-962.5" font-family="Helvetica,sans-Serif" font-size="10.00">○ description</text>
-<text text-anchor="start" x="2658.33" y="-962.5" font-family="Helvetica,sans-Serif" font-size="10.00">VARCHAR(255)</text>
-<text text-anchor="start" x="2752.33" y="-962.5" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<polygon fill="none" stroke="black" points="2560.83,-955 2560.83,-1031 2837.83,-1031 2837.83,-955 2560.83,-955"/>
+<polyline fill="none" stroke="black" points="2562.33,-938 2837.33,-938 "/>
+<text text-anchor="start" x="2640.83" y="-946.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_permission</text>
+<text text-anchor="start" x="2565.33" y="-927.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#3b4fa8">●</text>
+<text text-anchor="start" x="2575.33" y="-927.5" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
+<text text-anchor="start" x="2579.33" y="-927.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">id</text>
+<text text-anchor="start" x="2658.33" y="-926.5" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2752.33" y="-926.5" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2818.33" y="-926.5" font-family="Helvetica,sans-Serif" font-size="10.00">PK</text>
+<text text-anchor="start" x="2565.33" y="-908.5" font-family="Helvetica,sans-Serif" font-size="10.00">○ code</text>
+<text text-anchor="start" x="2658.33" y="-908.5" font-family="Helvetica,sans-Serif" font-size="10.00">VARCHAR(100)</text>
+<text text-anchor="start" x="2752.33" y="-908.5" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2818.33" y="-908.5" font-family="Helvetica,sans-Serif" font-size="10.00">UK</text>
+<text text-anchor="start" x="2565.33" y="-890.5" font-family="Helvetica,sans-Serif" font-size="10.00">○ description</text>
+<text text-anchor="start" x="2658.33" y="-890.5" font-family="Helvetica,sans-Serif" font-size="10.00">VARCHAR(255)</text>
+<text text-anchor="start" x="2752.33" y="-890.5" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<polygon fill="none" stroke="black" points="2560.83,-883 2560.83,-959 2837.83,-959 2837.83,-883 2560.83,-883"/>
 </g>
 <!-- accounts_role -->
-<g id="node2" class="node">
+<g id="node3" class="node">
 <title>accounts_role</title>
-<polyline fill="none" stroke="black" points="2562.33,-1298.43 2837.33,-1298.43 "/>
-<text text-anchor="start" x="2660.83" y="-1306.93" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_role</text>
-<text text-anchor="start" x="2565.33" y="-1287.93" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#3b4fa8">●</text>
-<text text-anchor="start" x="2575.33" y="-1287.93" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
-<text text-anchor="start" x="2579.33" y="-1287.93" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">id</text>
-<text text-anchor="start" x="2658.33" y="-1286.93" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2752.33" y="-1286.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2818.33" y="-1286.93" font-family="Helvetica,sans-Serif" font-size="10.00">PK</text>
-<text text-anchor="start" x="2565.33" y="-1268.93" font-family="Helvetica,sans-Serif" font-size="10.00">◆ tenant_id</text>
-<text text-anchor="start" x="2658.33" y="-1268.93" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2752.33" y="-1268.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2818.33" y="-1268.93" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
-<text text-anchor="start" x="2565.33" y="-1250.93" font-family="Helvetica,sans-Serif" font-size="10.00">○ code</text>
-<text text-anchor="start" x="2658.33" y="-1250.93" font-family="Helvetica,sans-Serif" font-size="10.00">VARCHAR(50)</text>
-<text text-anchor="start" x="2752.33" y="-1250.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2565.33" y="-1232.93" font-family="Helvetica,sans-Serif" font-size="10.00">○ name</text>
-<text text-anchor="start" x="2658.33" y="-1232.93" font-family="Helvetica,sans-Serif" font-size="10.00">VARCHAR(100)</text>
-<text text-anchor="start" x="2752.33" y="-1232.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2565.33" y="-1214.93" font-family="Helvetica,sans-Serif" font-size="10.00">○ description</text>
-<text text-anchor="start" x="2658.33" y="-1214.93" font-family="Helvetica,sans-Serif" font-size="10.00">TEXT</text>
+<polyline fill="none" stroke="black" points="2562.33,-1226.43 2837.33,-1226.43 "/>
+<text text-anchor="start" x="2660.83" y="-1234.93" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_role</text>
+<text text-anchor="start" x="2565.33" y="-1215.93" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#3b4fa8">●</text>
+<text text-anchor="start" x="2575.33" y="-1215.93" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
+<text text-anchor="start" x="2579.33" y="-1215.93" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">id</text>
+<text text-anchor="start" x="2658.33" y="-1214.93" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
 <text text-anchor="start" x="2752.33" y="-1214.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<polygon fill="none" stroke="black" points="2560.83,-1207.43 2560.83,-1319.43 2837.83,-1319.43 2837.83,-1207.43 2560.83,-1207.43"/>
+<text text-anchor="start" x="2818.33" y="-1214.93" font-family="Helvetica,sans-Serif" font-size="10.00">PK</text>
+<text text-anchor="start" x="2565.33" y="-1196.93" font-family="Helvetica,sans-Serif" font-size="10.00">◆ tenant_id</text>
+<text text-anchor="start" x="2658.33" y="-1196.93" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2752.33" y="-1196.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2818.33" y="-1196.93" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
+<text text-anchor="start" x="2565.33" y="-1178.93" font-family="Helvetica,sans-Serif" font-size="10.00">○ code</text>
+<text text-anchor="start" x="2658.33" y="-1178.93" font-family="Helvetica,sans-Serif" font-size="10.00">VARCHAR(50)</text>
+<text text-anchor="start" x="2752.33" y="-1178.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2565.33" y="-1160.93" font-family="Helvetica,sans-Serif" font-size="10.00">○ name</text>
+<text text-anchor="start" x="2658.33" y="-1160.93" font-family="Helvetica,sans-Serif" font-size="10.00">VARCHAR(100)</text>
+<text text-anchor="start" x="2752.33" y="-1160.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2565.33" y="-1142.93" font-family="Helvetica,sans-Serif" font-size="10.00">○ description</text>
+<text text-anchor="start" x="2658.33" y="-1142.93" font-family="Helvetica,sans-Serif" font-size="10.00">TEXT</text>
+<text text-anchor="start" x="2752.33" y="-1142.93" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<polygon fill="none" stroke="black" points="2560.83,-1135.43 2560.83,-1247.43 2837.83,-1247.43 2837.83,-1135.43 2560.83,-1135.43"/>
 </g>
 <!-- accounts_rolepermission -->
-<g id="node3" class="node">
+<g id="node4" class="node">
 <title>accounts_rolepermission</title>
-<polyline fill="none" stroke="black" points="2561.92,-1145.22 2805.92,-1145.22 "/>
-<text text-anchor="start" x="2613.42" y="-1153.72" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_rolepermission</text>
-<text text-anchor="start" x="2564.92" y="-1134.72" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#3b4fa8">●</text>
-<text text-anchor="start" x="2574.92" y="-1134.72" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
-<text text-anchor="start" x="2578.92" y="-1134.72" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">id</text>
-<text text-anchor="start" x="2669.92" y="-1133.72" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2720.92" y="-1133.72" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2786.92" y="-1133.72" font-family="Helvetica,sans-Serif" font-size="10.00">PK</text>
-<text text-anchor="start" x="2564.92" y="-1115.72" font-family="Helvetica,sans-Serif" font-size="10.00">◆ tenant_id</text>
-<text text-anchor="start" x="2669.92" y="-1115.72" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2720.92" y="-1115.72" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2786.92" y="-1115.72" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
-<text text-anchor="start" x="2564.92" y="-1097.72" font-family="Helvetica,sans-Serif" font-size="10.00">◆ role_id</text>
-<text text-anchor="start" x="2669.92" y="-1097.72" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2720.92" y="-1097.72" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2786.92" y="-1097.72" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
-<text text-anchor="start" x="2564.92" y="-1079.72" font-family="Helvetica,sans-Serif" font-size="10.00">◆ permission_id</text>
-<text text-anchor="start" x="2669.92" y="-1079.72" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2720.92" y="-1079.72" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2786.92" y="-1079.72" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
-<polygon fill="none" stroke="black" points="2560.92,-1072.22 2560.92,-1166.22 2806.92,-1166.22 2806.92,-1072.22 2560.92,-1072.22"/>
+<polyline fill="none" stroke="black" points="2561.92,-1073.22 2805.92,-1073.22 "/>
+<text text-anchor="start" x="2613.42" y="-1081.72" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_rolepermission</text>
+<text text-anchor="start" x="2564.92" y="-1062.72" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#3b4fa8">●</text>
+<text text-anchor="start" x="2574.92" y="-1062.72" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
+<text text-anchor="start" x="2578.92" y="-1062.72" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">id</text>
+<text text-anchor="start" x="2669.92" y="-1061.72" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2720.92" y="-1061.72" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2786.92" y="-1061.72" font-family="Helvetica,sans-Serif" font-size="10.00">PK</text>
+<text text-anchor="start" x="2564.92" y="-1043.72" font-family="Helvetica,sans-Serif" font-size="10.00">◆ tenant_id</text>
+<text text-anchor="start" x="2669.92" y="-1043.72" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2720.92" y="-1043.72" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2786.92" y="-1043.72" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
+<text text-anchor="start" x="2564.92" y="-1025.72" font-family="Helvetica,sans-Serif" font-size="10.00">◆ role_id</text>
+<text text-anchor="start" x="2669.92" y="-1025.72" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2720.92" y="-1025.72" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2786.92" y="-1025.72" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
+<text text-anchor="start" x="2564.92" y="-1007.72" font-family="Helvetica,sans-Serif" font-size="10.00">◆ permission_id</text>
+<text text-anchor="start" x="2669.92" y="-1007.72" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
+<text text-anchor="start" x="2720.92" y="-1007.72" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
+<text text-anchor="start" x="2786.92" y="-1007.72" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
+<polygon fill="none" stroke="black" points="2560.92,-1000.22 2560.92,-1094.22 2806.92,-1094.22 2806.92,-1000.22 2560.92,-1000.22"/>
 </g>
 <!-- accounts_user -->
-<g id="node4" class="node">
+<g id="node5" class="node">
 <title>accounts_user</title>
 <polyline fill="none" stroke="black" points="2016.76,-1307.65 2409.76,-1307.65 "/>
 <text text-anchor="start" x="2173.26" y="-1316.15" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_user</text>
@@ -125,27 +159,6 @@
 <text text-anchor="start" x="2143.76" y="-1116.15" font-family="Helvetica,sans-Serif" font-size="10.00">TIMESTAMP WITH TIME ZONE</text>
 <text text-anchor="start" x="2324.76" y="-1116.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
 <polygon fill="none" stroke="black" points="2015.26,-1108.65 2015.26,-1328.65 2410.26,-1328.65 2410.26,-1108.65 2015.26,-1108.65"/>
-</g>
-<!-- accounts_userrole -->
-<g id="node5" class="node">
-<title>accounts_userrole</title>
-<polyline fill="none" stroke="black" points="2562.28,-1415.65 2769.28,-1415.65 "/>
-<text text-anchor="start" x="2614.28" y="-1424.15" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">accounts_userrole</text>
-<text text-anchor="start" x="2565.28" y="-1405.15" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#3b4fa8">●</text>
-<text text-anchor="start" x="2575.28" y="-1405.15" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
-<text text-anchor="start" x="2579.28" y="-1405.15" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">id</text>
-<text text-anchor="start" x="2633.28" y="-1404.15" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2684.28" y="-1404.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2750.28" y="-1404.15" font-family="Helvetica,sans-Serif" font-size="10.00">PK</text>
-<text text-anchor="start" x="2565.28" y="-1386.15" font-family="Helvetica,sans-Serif" font-size="10.00">◆ user_id</text>
-<text text-anchor="start" x="2633.28" y="-1386.15" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2684.28" y="-1386.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2750.28" y="-1386.15" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
-<text text-anchor="start" x="2565.28" y="-1368.15" font-family="Helvetica,sans-Serif" font-size="10.00">◆ role_id</text>
-<text text-anchor="start" x="2633.28" y="-1368.15" font-family="Helvetica,sans-Serif" font-size="10.00">BIGINT</text>
-<text text-anchor="start" x="2684.28" y="-1368.15" font-family="Helvetica,sans-Serif" font-size="10.00">NOT NULL</text>
-<text text-anchor="start" x="2750.28" y="-1368.15" font-family="Helvetica,sans-Serif" font-size="10.00">FK</text>
-<polygon fill="none" stroke="black" points="2560.78,-1360.65 2560.78,-1436.65 2769.78,-1436.65 2769.78,-1360.65 2560.78,-1360.65"/>
 </g>
 <!-- audit_auditlog -->
 <g id="node6" class="node">
@@ -1015,76 +1028,76 @@
 <!-- f0p0&#45;&#45;f0p1 -->
 <g id="edge1" class="edge">
 <title>f0p0&#45;&#45;f0p1</title>
-<path fill="none" stroke="#222222" d="M2561.13,-1100.21C2558.12,-1100.21 2543.27,-1100.21 2540.51,-1100.21"/>
+<path fill="none" stroke="#222222" d="M2561.25,-1370.64C2556.08,-1370.64 2504.02,-1370.64 2497.53,-1370.64"/>
 </g>
 <!-- f0p2 -->
 <!-- f0p1&#45;&#45;f0p2 -->
 <g id="edge2" class="edge">
 <title>f0p1&#45;&#45;f0p2</title>
-<path fill="none" stroke="#222222" d="M2540.07,-1100.96C2540.07,-1110.47 2540.07,-1207.65 2540.07,-1216.74"/>
+<path fill="none" stroke="#222222" d="M2496.87,-1370.01C2496.87,-1361.97 2496.87,-1279.89 2496.87,-1272.22"/>
 </g>
 <!-- f0p3 -->
 <!-- f0p2&#45;&#45;f0p3 -->
 <g id="edge3" class="edge">
 <title>f0p2&#45;&#45;f0p3</title>
-<path fill="none" stroke="#222222" d="M2540.6,-1217.42C2543.62,-1217.42 2558.47,-1217.42 2561.23,-1217.42"/>
+<path fill="none" stroke="#222222" d="M2496.31,-1271.64C2489.18,-1271.64 2416.35,-1271.64 2409.54,-1271.64"/>
 </g>
 <!-- f1p0 -->
 <!-- f1p1 -->
 <!-- f1p0&#45;&#45;f1p1 -->
 <g id="edge4" class="edge">
 <title>f1p0&#45;&#45;f1p1</title>
-<path fill="none" stroke="#222222" d="M2561.13,-1082.21C2558.12,-1082.21 2543.27,-1082.21 2540.51,-1082.21"/>
+<path fill="none" stroke="#222222" d="M2561.13,-1352.64C2558.12,-1352.64 2543.27,-1352.64 2540.51,-1352.64"/>
 </g>
 <!-- f1p2 -->
 <!-- f1p1&#45;&#45;f1p2 -->
 <g id="edge5" class="edge">
 <title>f1p1&#45;&#45;f1p2</title>
-<path fill="none" stroke="#222222" d="M2540.07,-1081.69C2540.07,-1075.1 2540.07,-1007.76 2540.07,-1001.46"/>
+<path fill="none" stroke="#222222" d="M2540.07,-1352.25C2540.07,-1344.57 2540.07,-1225.24 2540.07,-1217.79"/>
 </g>
 <!-- f1p3 -->
 <!-- f1p2&#45;&#45;f1p3 -->
 <g id="edge6" class="edge">
 <title>f1p2&#45;&#45;f1p3</title>
-<path fill="none" stroke="#222222" d="M2540.6,-1000.99C2543.62,-1000.99 2558.47,-1000.99 2561.23,-1000.99"/>
+<path fill="none" stroke="#222222" d="M2540.6,-1217.42C2543.62,-1217.42 2558.47,-1217.42 2561.23,-1217.42"/>
 </g>
 <!-- f2p0 -->
 <!-- f2p1 -->
 <!-- f2p0&#45;&#45;f2p1 -->
 <g id="edge7" class="edge">
 <title>f2p0&#45;&#45;f2p1</title>
-<path fill="none" stroke="#222222" d="M2561.25,-1388.64C2556.08,-1388.64 2504.02,-1388.64 2497.53,-1388.64"/>
+<path fill="none" stroke="#222222" d="M2561.13,-1028.21C2558.12,-1028.21 2543.27,-1028.21 2540.51,-1028.21"/>
 </g>
 <!-- f2p2 -->
 <!-- f2p1&#45;&#45;f2p2 -->
 <g id="edge8" class="edge">
 <title>f2p1&#45;&#45;f2p2</title>
-<path fill="none" stroke="#222222" d="M2496.87,-1387.89C2496.87,-1378.4 2496.87,-1281.39 2496.87,-1272.32"/>
+<path fill="none" stroke="#222222" d="M2540.07,-1028.96C2540.07,-1038.47 2540.07,-1135.65 2540.07,-1144.74"/>
 </g>
 <!-- f2p3 -->
 <!-- f2p2&#45;&#45;f2p3 -->
 <g id="edge9" class="edge">
 <title>f2p2&#45;&#45;f2p3</title>
-<path fill="none" stroke="#222222" d="M2496.31,-1271.64C2489.18,-1271.64 2416.35,-1271.64 2409.54,-1271.64"/>
+<path fill="none" stroke="#222222" d="M2540.6,-1145.42C2543.62,-1145.42 2558.47,-1145.42 2561.23,-1145.42"/>
 </g>
 <!-- f3p0 -->
 <!-- f3p1 -->
 <!-- f3p0&#45;&#45;f3p1 -->
 <g id="edge10" class="edge">
 <title>f3p0&#45;&#45;f3p1</title>
-<path fill="none" stroke="#222222" d="M2561.13,-1370.64C2558.12,-1370.64 2543.27,-1370.64 2540.51,-1370.64"/>
+<path fill="none" stroke="#222222" d="M2561.13,-1010.21C2558.12,-1010.21 2543.27,-1010.21 2540.51,-1010.21"/>
 </g>
 <!-- f3p2 -->
 <!-- f3p1&#45;&#45;f3p2 -->
 <g id="edge11" class="edge">
 <title>f3p1&#45;&#45;f3p2</title>
-<path fill="none" stroke="#222222" d="M2540.07,-1370.12C2540.07,-1363.53 2540.07,-1296.19 2540.07,-1289.9"/>
+<path fill="none" stroke="#222222" d="M2540.07,-1009.69C2540.07,-1003.1 2540.07,-935.76 2540.07,-929.46"/>
 </g>
 <!-- f3p3 -->
 <!-- f3p2&#45;&#45;f3p3 -->
 <g id="edge12" class="edge">
 <title>f3p2&#45;&#45;f3p3</title>
-<path fill="none" stroke="#222222" d="M2540.6,-1289.42C2543.62,-1289.42 2558.47,-1289.42 2561.23,-1289.42"/>
+<path fill="none" stroke="#222222" d="M2540.6,-928.99C2543.62,-928.99 2558.47,-928.99 2561.23,-928.99"/>
 </g>
 <!-- f4p0 -->
 <!-- f4p1 -->
@@ -1238,7 +1251,7 @@
 <!-- f13p2&#45;&#45;f13p3 -->
 <g id="edge36" class="edge">
 <title>f13p2&#45;&#45;f13p3</title>
-<path fill="none" stroke="#222222" d="M1361.56,-1352.42C1352.66,-1352.42 1214.52,-1352.42 1205.9,-1352.42"/>
+<path fill="none" stroke="#222222" d="M1361.55,-1352.42C1352.66,-1352.42 1214.52,-1352.42 1205.9,-1352.42"/>
 </g>
 <!-- f14p0 -->
 <!-- f14p1 -->
@@ -1365,7 +1378,7 @@
 <!-- f20p1&#45;&#45;f20p2 -->
 <g id="edge56" class="edge">
 <title>f20p1&#45;&#45;f20p2</title>
-<path fill="none" stroke="#222222" d="M2485.35,-1505.14C2485.35,-1492.35 2485.35,-1293.65 2485.35,-1281.25"/>
+<path fill="none" stroke="#222222" d="M2485.35,-1505.14C2485.35,-1492.34 2485.35,-1293.65 2485.35,-1281.25"/>
 </g>
 <!-- f20p3 -->
 <!-- f20p2&#45;&#45;f20p3 -->
@@ -1479,7 +1492,7 @@
 <!-- f26p1&#45;&#45;f26p2 -->
 <g id="edge74" class="edge">
 <title>f26p1&#45;&#45;f26p2</title>
-<path fill="none" stroke="#222222" d="M431.33,-1316.1C431.33,-1311.19 431.33,-1274.01 431.33,-1269.38"/>
+<path fill="none" stroke="#222222" d="M431.33,-1316.1C431.33,-1311.19 431.33,-1274 431.33,-1269.38"/>
 </g>
 <!-- f26p3 -->
 <!-- f26p2&#45;&#45;f26p3 -->
@@ -1614,7 +1627,7 @@
 <!-- f35p1&#45;&#45;f35p2 -->
 <g id="edge95" class="edge">
 <title>f35p1&#45;&#45;f35p2</title>
-<path fill="none" stroke="#222222" d="M431.33,-1730.25C431.33,-1720.74 431.33,-1623.55 431.33,-1614.47"/>
+<path fill="none" stroke="#222222" d="M431.33,-1730.25C431.33,-1720.74 431.33,-1623.55 431.33,-1614.46"/>
 </g>
 <!-- f35p3 -->
 <!-- f35p2&#45;&#45;f35p3 -->
@@ -1777,42 +1790,42 @@
 <!-- k0 -->
 <g id="node193" class="node">
 <title>k0</title>
-<text text-anchor="middle" x="2518.47" y="-1088.29" font-family="Helvetica,sans-Serif" font-size="9.00">(0,n)</text>
+<text text-anchor="middle" x="2540.07" y="-1378.16" font-family="Helvetica,sans-Serif" font-size="9.00">(0,n)</text>
 </g>
 <!-- k1 -->
 <g id="node194" class="node">
 <title>k1</title>
-<text text-anchor="middle" x="2540.07" y="-1224.94" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
+<text text-anchor="middle" x="2430.63" y="-1259.72" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
 </g>
 <!-- k2 -->
 <g id="node195" class="node">
 <title>k2</title>
-<text text-anchor="middle" x="2518.47" y="-1070.29" font-family="Helvetica,sans-Serif" font-size="9.00">(0,n)</text>
+<text text-anchor="middle" x="2518.47" y="-1340.72" font-family="Helvetica,sans-Serif" font-size="9.00">(0,n)</text>
 </g>
 <!-- k3 -->
 <g id="node196" class="node">
 <title>k3</title>
-<text text-anchor="middle" x="2540.07" y="-989.07" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
+<text text-anchor="middle" x="2540.07" y="-1205.5" font-family="Helvetica,sans-Serif" font-size="9.00">(0,1)</text>
 </g>
 <!-- k4 -->
 <g id="node197" class="node">
 <title>k4</title>
-<text text-anchor="middle" x="2540.07" y="-1396.16" font-family="Helvetica,sans-Serif" font-size="9.00">(0,n)</text>
+<text text-anchor="middle" x="2518.47" y="-1016.29" font-family="Helvetica,sans-Serif" font-size="9.00">(0,n)</text>
 </g>
 <!-- k5 -->
 <g id="node198" class="node">
 <title>k5</title>
-<text text-anchor="middle" x="2430.63" y="-1259.72" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
+<text text-anchor="middle" x="2540.07" y="-1152.94" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
 </g>
 <!-- k6 -->
 <g id="node199" class="node">
 <title>k6</title>
-<text text-anchor="middle" x="2518.47" y="-1358.72" font-family="Helvetica,sans-Serif" font-size="9.00">(0,n)</text>
+<text text-anchor="middle" x="2518.47" y="-998.29" font-family="Helvetica,sans-Serif" font-size="9.00">(0,n)</text>
 </g>
 <!-- k7 -->
 <g id="node200" class="node">
 <title>k7</title>
-<text text-anchor="middle" x="2540.07" y="-1277.5" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
+<text text-anchor="middle" x="2540.07" y="-917.07" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
 </g>
 <!-- k8 -->
 <g id="node201" class="node">
@@ -1982,7 +1995,7 @@
 <!-- k41 -->
 <g id="node234" class="node">
 <title>k41</title>
-<text text-anchor="middle" x="2452.23" y="-1288.16" font-family="Helvetica,sans-Serif" font-size="9.00">(0,1)</text>
+<text text-anchor="middle" x="2517.03" y="-1288.16" font-family="Helvetica,sans-Serif" font-size="9.00">(0,1)</text>
 </g>
 <!-- k42 -->
 <g id="node235" class="node">
@@ -1992,7 +2005,7 @@
 <!-- k43 -->
 <g id="node236" class="node">
 <title>k43</title>
-<text text-anchor="middle" x="2517.03" y="-1297.16" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
+<text text-anchor="middle" x="2452.23" y="-1297.16" font-family="Helvetica,sans-Serif" font-size="9.00">(1,1)</text>
 </g>
 <!-- k44 -->
 <g id="node237" class="node">

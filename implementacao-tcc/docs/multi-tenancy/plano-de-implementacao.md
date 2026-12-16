@@ -7,7 +7,7 @@ As fases da sugestão inicial foram reordenadas pelas dependências encontradas 
 
 Cada fase termina com a suíte verde e pode ser revisada em separado (um PR por fase).
 
-As estimativas consideram um desenvolvedor que conhece Django e o projeto. A base para o dimensionamento está no [diagnóstico](diagnostico-atual.md): 27 models, ≈ 20 managers/querysets, ≈ 240 consultas fora dos models, 97 views protegidas, 700 testes e 3 processos.
+As estimativas consideram um desenvolvedor que conhece Django e o projeto. A base para o dimensionamento está no [diagnóstico](diagnostico-atual.md): 27 models, ≈ 20 managers/querysets, ≈ 240 consultas fora dos models, 97 views protegidas, 700 testes (teto de 800) e 3 processos.
 
 ## Visão geral
 
@@ -37,10 +37,11 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F0. Preparação e decisões
 
+- **Situação:** **concluída em 16/12/2026.** Decisões no [README](README.md#decisões-da-f0).
 - **Objetivo:** fechar as decisões abertas antes de escrever código.
-- **Alterações:** nenhuma no código. Registrar respostas no [README](README.md#pontos-a-confirmar).
-- **Decisões:** Salinas em produção ou não; perfis por campus (ADR-06); SMTP da plataforma; `username` global; domínio `ifagenda.com.br` registrado; plano Pro da Railway.
-- **Riscos:** começar sem a decisão de perfis obriga a refazer F3/F4.
+- **Alterações:** nenhuma no código.
+- **Decisões:** sem base de Salinas com dados reais; perfis por campus (ADR-06); SMTP da plataforma (ADR-11); associar conta existente direto (ADR-08); `username` global; domínio a definir no fim (só variável); Railway Pro sem nginx (ADR-14); teto de 800 testes.
+- **Riscos:** começar sem a decisão de perfis obrigaria a refazer F3/F4.
 - **Critério de conclusão:** decisões registradas.
 - **Horas:** 6.
 
@@ -158,11 +159,11 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F12. Produção e migração de Salinas
 
-- **Objetivo:** Salinas no novo modelo, sem perda.
-- **Alterações:** janela da [migração, 5.1](migracao-campus-salinas.md#51-recomendada-janela-curta).
-- **Riscos:** os do rollback; minimizados pelo ensaio em F11.
-- **Critério de conclusão:** verificações da [migração, 8](migracao-campus-salinas.md#8-verificação-de-integridade) aprovadas.
-- **Horas:** 8 (preparo, janela e acompanhamento no dia seguinte).
+- **Objetivo:** primeira implantação na Railway, já multi-tenant, com Salinas como primeiro campus.
+- **Alterações:** como não há base com dados reais (F0), não há janela de migração: `migrate` cria Salinas e o administrador inicial é criado por `create_tenant`/`create_superadmin`. A [janela, 5.1](migracao-campus-salinas.md#51-recomendada-janela-curta) só vale se surgir um ambiente com dados reais antes.
+- **Riscos:** configuração de domínio e DNS (domínio ainda a definir).
+- **Critério de conclusão:** verificações da [migração, 8](migracao-campus-salinas.md#8-verificação-de-integridade) aprovadas e fumaça em `salinas.<domínio>`.
+- **Horas:** 8.
 
 ## F13. Contração e documentação
 

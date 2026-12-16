@@ -2,7 +2,7 @@
 
 ## 1. Restrições do projeto
 
-- A suíte tem **700 métodos `test_`** e o projeto adota o limite de 700. Os cenários abaixo são agrupados em poucos métodos com `self.case(...)`/`subTest` (`config/testing.py`, `IsolatedCasesMixin`), e testes atuais que ficarem redundantes com a matriz de isolamento são fundidos. Meta: os novos cenários cabem em ≈ 40 métodos, compensados por fusões nos apps `accounts` e `schedule`.
+- A suíte tem **700 métodos `test_`**. Na F0 o teto passou de 700 para **800**. Os cenários abaixo continuam agrupados em poucos métodos com `self.case(...)`/`subTest` (`config/testing.py`, `IsolatedCasesMixin`), e testes atuais que ficarem redundantes com a matriz de isolamento são fundidos. Meta: ≈ 60 métodos novos, deixando folga abaixo de 800.
 - Sem factories; helpers manuais (`accounts/tests/roles.py`, `bookings/tests/base.py`). Os novos helpers seguem o mesmo estilo.
 - Testes rodam no PostgreSQL (necessário para `ExclusionConstraint`), com `config/test_runner.py`.
 
@@ -117,7 +117,7 @@ Feito com `django.db.migrations.executor.MigrationExecutor` num teste marcado co
 
 ## 5. Critério de aceite
 
-- Suíte completa verde, ≤ 700 métodos.
+- Suíte completa verde, ≤ 800 métodos.
 - Matriz de rotas com `pk` sem nenhuma exceção não justificada.
 - Testes de varredura de código verdes.
 - Roteiro de homologação com dois campi reais executado (seção 6).

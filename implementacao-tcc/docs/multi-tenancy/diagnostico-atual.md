@@ -197,9 +197,11 @@ Esses textos passam a vir do `Tenant` (nome, sigla, logotipo).
 - `config/testing.py`: `IsolatedCasesMixin.case()` roda variações em `subTest` com savepoint.
 - Sem factories; helpers manuais (`accounts/tests/roles.py`, `bookings/tests/base.py`, …). 51 arquivos usam `setUpTestData`.
 - **Toda a suíte cria dados sem tenant.** Depois do filtro, cada teste precisa de um contexto de tenant ativo; isso é resolvido na classe base, não teste a teste (ver [estrategia-de-testes.md](estrategia-de-testes.md)).
-- O projeto segue a regra de **no máximo 700 testes**: os novos cenários precisam ser agrupados com `self.case`/`subTest` ou substituir testes existentes.
+- O projeto seguia a regra de **no máximo 700 testes**; na F0 o teto passou a **800**. Os novos cenários continuam agrupados com `self.case`/`subTest`.
 
 ## 10. Pontos a confirmar
+
+Respondidos na F0; as decisões estão no [README](README.md#decisões-da-f0). A lista abaixo é a original.
 
 1. **Salinas já está em produção?** A documentação do projeto diz que não; o pedido diz que sim. A migração ([migracao-campus-salinas.md](migracao-campus-salinas.md)) cobre os dois casos.
 2. **Perfis (`Role`) por campus ou da plataforma?** A proposta recomenda por campus, copiados de um modelo na criação.

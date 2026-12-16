@@ -104,7 +104,7 @@ Legenda da coluna **Herda?**: **Sim** = herda `TenantAwareModel`; **Não** = glo
 | `ImportRow` | imports | Linha da importação | → Import | Sim (desnormalizado) | `rows` é lido por relação reversa e filtrado | `request_preview` usa `bulk_create` |
 | `Notice` | notices | Publicação manual | → User | Sim | Avisos são do campus | `ALL_USERS` passa a ser "usuários com vínculo ativo no campus" |
 | `Notification` | notices | Notificação por destinatário | → User, Notice | Sim | O sino mostra as notificações do campus atual | `mark_all_as_read` (`update`) fica restrito ao campus |
-| `Role` | accounts | Perfil | M2M Permission (through RolePermission) | Sim | Cada campus administra os próprios perfis (decisão a confirmar, ADR-06) | `code unique` e `role_name_unique_ci` → por tenant |
+| `Role` | accounts | Perfil | M2M Permission (through RolePermission) | Sim | Cada campus administra os próprios perfis (confirmado na F0, ADR-06) | `code unique` e `role_name_unique_ci` → por tenant |
 | `RolePermission` | accounts | Perfil × permissão | → Role, Permission | Sim (desnormalizado) | Filho de Role | — |
 
 ### 3.2 Globais da plataforma

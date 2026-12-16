@@ -94,7 +94,7 @@ Formato: contexto, alternativas, decisão, consequências. Situação de todas: 
 | **Perfis por campus, copiados de um modelo no provisionamento** | Autonomia do campus; permissões novas precisam ser concedidas em cada campus (migration itera) |
 | Perfis globais + perfis locais | Mais flexível; dobra a complexidade de telas e regras |
 
-**Decisão.** Perfis por campus. **A confirmar** com os campi (F0).
+**Decisão.** Perfis por campus (confirmado na F0, em 16/12/2026).
 
 ## ADR-07. Sem signals novos
 
@@ -111,7 +111,7 @@ Formato: contexto, alternativas, decisão, consequências. Situação de todas: 
 - `is_tenant_admin` equivale, dentro do campus, ao superadmin de hoje.
 - `User.is_superadmin` passa a significar administrador da plataforma, **sem** acesso implícito aos campi. A migração cria vínculo de administrador em Salinas para os superadmins atuais.
 - `User.is_active` = bloqueio da conta (plataforma); `Membership.is_active` = acesso ao campus.
-- Ao associar conta existente, o administrador do campus fica sabendo que o e-mail tem conta (risco aceito: contas institucionais).
+- Ao associar conta existente, o administrador do campus fica sabendo que o e-mail tem conta (risco aceito na F0: contas institucionais). O convite com aceite foi descartado.
 - `tenant` no vínculo é `PROTECT` (o pedido sugeria `CASCADE`).
 
 **Alternativa rejeitada.** Flag de administrador no usuário: daria privilégio em todos os campi.
@@ -123,6 +123,8 @@ Formato: contexto, alternativas, decisão, consequências. Situação de todas: 
 **Decisão.** Não guardar o domínio completo. O host é `{slug}.{DJANGO_TENANT_BASE_DOMAIN}`; `custom_domain` opcional para o futuro.
 
 **Motivo.** Evita duas fontes de verdade e permite usar a mesma base em homologação (`*.homolog…`) e desenvolvimento (`*.localhost`).
+
+**Situação (F0).** O domínio de produção ainda não existe e será escolhido no fim; a decisão não bloqueia a implementação, porque ele entra só por `DJANGO_TENANT_BASE_DOMAIN`.
 
 ## ADR-10. Tenant desnormalizado nos filhos
 
@@ -138,7 +140,7 @@ Formato: contexto, alternativas, decisão, consequências. Situação de todas: 
 
 **Decisão.** `SystemSetting` com `tenant` nulo para SMTP e obrigatório para configurações gerais. O campus define o nome do remetente.
 
-**Alternativa.** SMTP por campus: cada campus teria de gerir credenciais e SPF/DKIM; possível no futuro, já que o model aceita.
+**Alternativa.** SMTP por campus: cada campus teria de gerir credenciais e SPF/DKIM; possível no futuro, já que o model aceita. SMTP único confirmado na F0.
 
 ## ADR-12. Painel global em app próprio com URLConf por host
 

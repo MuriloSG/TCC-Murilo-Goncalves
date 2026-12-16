@@ -2,12 +2,16 @@
 
 Objetivo: transformar a base atual (só Salinas, sem coluna de campus) na base multi-tenant, com Salinas como primeiro campus, **sem perder dados, sem trocar IDs e sem quebrar relacionamentos**.
 
-## 0. Situação a confirmar
+## 0. Situação da base
 
-`docs/operacao/deploy.md` registra que o sistema ainda não foi implantado; o pedido diz que Salinas já usa o IFAgenda. O plano abaixo vale para os dois casos:
+**Decidido na F0 (16/12/2026): não há base de Salinas com dados reais**, só bases de desenvolvimento, como registra `docs/operacao/deploy.md`.
 
-- **há base em uso** (produção ou homologação com dados reais): seguir tudo;
-- **não há base em uso**: as mesmas migrations rodam na base de desenvolvimento; a janela, o backup e o rollback ficam opcionais. Reescrever as migrations iniciais não é recomendado, porque outras cópias da base (máquinas dos desenvolvedores, homologação) deixariam de migrar.
+Consequências:
+
+- as migrations continuam **aditivas** (seções 1 a 4), porque as bases de desenvolvimento já existentes precisam migrar sem serem recriadas. Reescrever as migrations iniciais foi descartado por isso;
+- a janela, o backup externo e o rollback (seções 5, 7 e 9) ficam **opcionais** e servem de roteiro para o primeiro ambiente com dados reais, se ele surgir antes desta mudança;
+- a verificação de integridade (seção 8) continua obrigatória: o mesmo script valida as bases de desenvolvimento e, depois, cada campus novo;
+- a primeira implantação na Railway (F12) já nasce multi-tenant, com Salinas criado pela migration `tenancy.0002_salinas`.
 
 ## 1. Princípios
 

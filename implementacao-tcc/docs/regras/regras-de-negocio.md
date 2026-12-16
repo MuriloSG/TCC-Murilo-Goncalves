@@ -140,7 +140,7 @@ Regras do ciclo de vida em [motor de importação](../arquitetura/motor-de-impor
 | A alternativa precisa mudar espaço, data ou horário e estar disponível no momento | `suggest` |
 | Só quem solicitou aceita ou recusa a alternativa | `check_owner` |
 | Os dados originais da solicitação nunca mudam; a alternativa fica em campos próprios | `BookingRequest` |
-| Cancelar: só agendamento aprovado, até 1 hora antes do início, por quem solicitou ou por quem tem `AGENDA.ANALISAR`. Exclui o `Booking` e mantém o histórico na solicitação e na auditoria | `BookingRequest.cancel` |
+| Cancelar: só agendamento aprovado, até o prazo das configurações gerais antes do início (padrão 1 hora, de 0 a 168; com 0, até o início), por quem solicitou ou por quem tem `AGENDA.ANALISAR`. Exclui o `Booking` e mantém o histórico na solicitação e na auditoria | `BookingRequest.cancel` |
 | Desistir: só quem solicitou, com a solicitação pendente ou com alternativa sugerida, sem prazo. Vai para `DESISTENCIA`, mantém o histórico na solicitação e na auditoria e não conta como decidida nem aprovada nos relatórios | `BookingRequest.withdraw` |
 | Detalhe de solicitação de outro usuário responde 404 | `MyBookingRequestDetailView` |
 

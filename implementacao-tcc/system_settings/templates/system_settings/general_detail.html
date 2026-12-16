@@ -18,8 +18,8 @@
 {% endblock %}
 
 {% block content %}
-  <form id="configuracoes-gerais" method="post" novalidate
-        hx-post="{% url 'settings_general' %}" hx-trigger="change" hx-target="#conteudo" hx-select="#conteudo" hx-swap="outerHTML">
+  <form id="configuracoes-gerais" class="settings-stack" method="post" novalidate
+        hx-post="{% url 'settings_general' %}" hx-trigger="change from:[role=switch], submit" hx-target="#conteudo" hx-select="#conteudo" hx-swap="outerHTML">
     {% csrf_token %}
     {% include "ui/forms/form_errors.html" %}
     <section class="card" aria-labelledby="agendamentos">
@@ -31,8 +31,20 @@
       <div class="card-body">
         <div>
           {{ form.manual_approval.as_field_group }}
+          {% include "ui/forms/setting_row.html" with field=form.cancel_deadline_hours %}
         </div>
-        <noscript><button class="btn-primary" type="submit">{% icon "check" %}Salvar configurações</button></noscript>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="auditoria">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="auditoria">Auditoria</h2>
+        </div>
+      </div>
+      <div class="card-body">
+        <div>
+          {{ form.audit_enabled.as_field_group }}
+        </div>
       </div>
     </section>
   </form>

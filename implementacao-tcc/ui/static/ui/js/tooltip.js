@@ -3,7 +3,6 @@
 
   // A dica é posicionada em relação à tela, para não ser cortada por modal, tabela ou outro contêiner com rolagem.
   // Fica acima do elemento e passa para baixo quando não há espaço; nunca sai pelas laterais.
-  // Só uma dica por vez: a do foco (ex.: devolvido ao botão que abriu um modal) some quando o mouse mostra outra.
   var GAP = 4;
   var EDGE = 8;
   var current = null;

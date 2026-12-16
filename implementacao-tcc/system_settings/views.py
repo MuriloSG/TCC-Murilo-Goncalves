@@ -102,10 +102,6 @@ class GeneralSettingsView(FormView):
     def get_initial(self):
         return SystemSetting.objects.general().to_value()
 
-    def get_context_data(self, **kwargs):
-        setting = SystemSetting.objects.filter(kind=SystemSetting.Kind.GENERAL).first()
-        return super().get_context_data(setting=setting, **kwargs)
-
     def form_valid(self, form):
         """Pelo htmx, devolve a página com a mensagem no topo, sem recarregar; sem ele, redireciona."""
         try:

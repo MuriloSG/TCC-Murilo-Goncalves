@@ -11,7 +11,7 @@ from config.testing import IsolatedCasesMixin
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from bookings.models import CANCEL_DEADLINE_MESSAGE, WEEKEND_MESSAGE, Booking, BookingRequest, InvalidTransition, SlotUnavailable, moment
+from bookings.models import WEEKEND_MESSAGE, Booking, BookingRequest, InvalidTransition, SlotUnavailable, moment
 from bookings.occupancy import find_conflict
 from bookings.tests.base import FRIDAY, REQUESTER, REVIEWER, THURSDAY, frozen_clock, semester_with_lesson, space, submit, user_with
 from audit import catalog as audit_catalog
@@ -444,22 +444,27 @@ class CancelTests(BookingTestCase):
                 self.assertIsNone(find_conflict(self.lab, THURSDAY, time(16, 0), time(18, 0)))
                 BookingRequest.objects.all().delete()
 
-    def test_deadline_is_one_hour_before_the_start(self):
-        request = self.approved_for_ana()
-        for hour, minute in ((15, 1), (15, 0)):
-            self.at(hour, minute)
-            with self.subTest(at=f'{hour}:{minute:02}'):
+    def test_deadline_comes_from_the_general_settings(self):
+        for hours, refused, allowed, message in (
+            (None, (15, 1), (14, 59), 'O agendamento só pode ser cancelado até 1 hora antes do início.'),
+            (3, (13, 0), (12, 59), 'O agendamento só pode ser cancelado até 3 horas antes do início.'),
+            (0, (16, 0), (15, 59), 'O agendamento só pode ser cancelado antes do início.'),
+        ):
+            with self.case(prazo=hours):
+                if hours is not None:
+                    SystemSetting.objects.save_general(cancel_deadline_hours=hours)
+                request = self.approved_for_ana()
+                self.at(*refused)
                 self.assertFalse(request.can_cancel(self.ana))
                 with self.assert_refused() as caught:
                     request.cancel(self.ana)
-                self.assertEqual(caught.exception.messages, [CANCEL_DEADLINE_MESSAGE])
+                self.assertEqual(caught.exception.messages, [message])
                 request.refresh_from_db()
                 self.assertEqual(request.status, Status.APPROVED)
-                self.assertTrue(Booking.objects.exists())
-        self.at(14, 59)
-        self.assertTrue(request.can_cancel(self.ana))
-        request.cancel(self.ana)
-        self.assertEqual(request.status, Status.CANCELLED)
+                self.at(*allowed)
+                self.assertTrue(request.can_cancel(self.ana))
+                request.cancel(self.ana)
+                self.assertEqual(request.status, Status.CANCELLED)
 
     def test_deadline_uses_the_accepted_suggestion(self):
         request = submit(self.ana, self.lab, THURSDAY, time(16, 0), time(18, 0))

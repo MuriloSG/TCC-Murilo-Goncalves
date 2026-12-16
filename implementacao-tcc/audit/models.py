@@ -73,13 +73,22 @@ class AuditLogQuerySet(models.QuerySet):
         return queryset
 
 
+def audit_enabled():
+    """Lê a configuração geral na hora; importa aqui porque as configurações também gravam auditoria."""
+    from system_settings.models import SystemSetting
+
+    return SystemSetting.objects.general().audit_enabled
+
+
 class AuditLogManager(models.Manager.from_queryset(AuditLogQuerySet)):
     def record(self, action, resource, resource_id=None, old_values=None, new_values=None, metadata=None):
-        """Grava a ação com o ator do contexto e devolve o registro criado."""
+        """Grava a ação com o ator do contexto e devolve o registro, ou None com a auditoria desligada."""
         if action not in catalog.ACTION_LABELS:
             raise UnknownAuditCode('ação', action)
         if resource not in catalog.RESOURCE_LABELS:
             raise UnknownAuditCode('módulo', resource)
+        if not audit_enabled():
+            return None
         actor = current_actor()
         user = actor.user if getattr(actor.user, 'pk', None) else None
         return self.create(

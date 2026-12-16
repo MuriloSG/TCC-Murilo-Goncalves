@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+from datetime import timedelta
 from dataclasses import dataclass, fields
 from email.utils import parseaddr
 
@@ -145,23 +146,39 @@ def same_destination(value, host, port, security, username):
     )
 
 
+CANCEL_DEADLINE_MAX_HOURS = 168
+
+
+def hours_text(hours):
+    return '1 hora' if hours == 1 else f'{hours} horas'
+
+
 @dataclass(frozen=True)
 class GeneralSettings:
     """Regras gerais de funcionamento; cada campo novo entra com um padrão, para valer sem gravação."""
 
     manual_approval: bool = True
+    cancel_deadline_hours: int = 1
+    audit_enabled: bool = True
 
-    LABELS = {'manual_approval': 'aprovacao_manual'}
+    LABELS = {
+        'manual_approval': 'aprovacao_manual',
+        'cancel_deadline_hours': 'prazo_cancelamento_horas',
+        'audit_enabled': 'auditoria_ativa',
+    }
 
     @classmethod
     def from_value(cls, value):
         defaults = cls()
-        data = {}
-        for field in fields(cls):
-            item = (value or {}).get(field.name, getattr(defaults, field.name))
-            if not isinstance(item, bool):
-                raise ValidationError(f'O valor de {field.name} precisa ser verdadeiro ou falso.')
-            data[field.name] = item
+        data = {field.name: (value or {}).get(field.name, getattr(defaults, field.name)) for field in fields(cls)}
+        for name in ('manual_approval', 'audit_enabled'):
+            if not isinstance(data[name], bool):
+                raise ValidationError(f'O valor de {name} precisa ser verdadeiro ou falso.')
+        hours = data['cancel_deadline_hours']
+        if isinstance(hours, bool) or not isinstance(hours, int) or not 0 <= hours <= CANCEL_DEADLINE_MAX_HOURS:
+            raise ValidationError(
+                {'cancel_deadline_hours': f'Informe um prazo entre 0 e {CANCEL_DEADLINE_MAX_HOURS} horas.'},
+            )
         return cls(**data)
 
     def to_value(self):
@@ -169,6 +186,15 @@ class GeneralSettings:
 
     def audit_values(self):
         return {self.LABELS[name]: item for name, item in self.to_value().items()}
+
+    @property
+    def cancel_deadline(self):
+        return timedelta(hours=self.cancel_deadline_hours)
+
+    def cancel_deadline_message(self):
+        if not self.cancel_deadline_hours:
+            return 'O agendamento só pode ser cancelado antes do início.'
+        return f'O agendamento só pode ser cancelado até {hours_text(self.cancel_deadline_hours)} antes do início.'
 
 
 class SystemSettingQuerySet(models.QuerySet):

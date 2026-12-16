@@ -96,7 +96,8 @@ Sem servidor SMTP cadastrado, nenhum e-mail sai, nem para o console.
 | Camada do Channels | `RedisChannelLayer` com `DJANGO_REDIS_URL`, com timeout de conexão e `socket_timeout=None`: sem ele, o redis-py usa o timeout de conexão também na leitura, e a espera de até 5 segundos por mensagens falha. Sem a URL e nos testes, `InMemoryChannelLayer`, por processo | `CHANNEL_LAYERS` |
 | Timeout SMTP | 30 segundos | `EMAIL_TIMEOUT` |
 | Limites da importação do ensalamento | 5000 linhas, 10 MiB | `schedule/imports.py` |
-| Prazo de cancelamento de agendamento | 1 hora antes do início | `bookings.models.CANCEL_DEADLINE` |
+| Registro de auditoria | Ligado, por padrão; desligável em **Configurações > Gerais**; desligado, nada é registrado | `GeneralSettings.audit_enabled` |
+| Prazo de cancelamento de agendamento | 1 hora antes do início, por padrão; alterável em **Configurações > Gerais** (0 a 168 horas) | `GeneralSettings.cancel_deadline_hours` |
 | Paginação | 5 itens por página nas listas, 20 nas linhas da importação, 10 opções no select | `ui/pagination.py` |
 
 ## Não configurado no repositório

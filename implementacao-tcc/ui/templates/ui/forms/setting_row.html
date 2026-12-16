@@ -1,0 +1,15 @@
+{% load ui %}<div class="setting-row">
+  <div class="setting-text">
+    <label class="setting-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% if field.help_text %}<div class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+    {% include "ui/forms/errors.html" %}
+  </div>
+  {% if field.field.on_label %}
+    <label class="switch">
+      {{ field }}
+      <span class="switch-state" aria-hidden="true"><span class="when-on">{{ field.field.on_label }}</span><span class="when-off">{{ field.field.off_label }}</span></span>
+    </label>
+  {% else %}
+    <div class="setting-control">{{ field }}<button class="icon-btn outline" type="submit" aria-label="Salvar {{ field.label|lower }}">{% icon "check" %}<span class="tip" role="tooltip">Salvar</span></button></div>
+  {% endif %}
+</div>

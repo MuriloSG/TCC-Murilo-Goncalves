@@ -1269,6 +1269,22 @@
     }
   }
 
+  .settings-stack {
+    display: grid;
+    gap: var(--spacing-6);
+  }
+
+  .setting-control {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    flex: none;
+
+    & .setting-number {
+      width: 6rem;
+    }
+  }
+
   .switch {
     display: inline-flex;
     align-items: center;

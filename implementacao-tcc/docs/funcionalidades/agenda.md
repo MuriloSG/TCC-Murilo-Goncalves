@@ -43,7 +43,7 @@ O ensalamento não é alterado pela Agenda. São três conceitos em tabelas sepa
    - rejeita (`reject`): motivo obrigatório;
    - sugere alternativa (`suggest`): outro espaço, data (de segunda a sexta) ou horário, disponível no momento, com mensagem opcional. A alternativa não reserva o horário.
 3. **Responder à alternativa** (só quem solicitou): aceitar (`accept_suggestion`) confere a disponibilidade de novo e cria o `Booking` com os dados sugeridos; recusar (`decline_suggestion`) encerra sem agendamento.
-4. **Cancelar** (`cancel`): agendamento aprovado, até 1 hora antes do início, por quem solicitou ou por quem analisa. Motivo opcional. Exclui o `Booking`, o que libera o espaço em todas as leituras de ocupação.
+4. **Cancelar** (`cancel`): agendamento aprovado, até o prazo de **Configurações > Gerais** antes do início (padrão 1 hora), por quem solicitou ou por quem analisa. Motivo opcional. Exclui o `Booking`, o que libera o espaço em todas as leituras de ocupação.
 5. **Desistir** (`withdraw`): só quem solicitou, com a solicitação `PENDENTE` ou `ALTERNATIVA_SUGERIDA`, sem prazo. Motivo opcional, gravado em `cancellation_reason`, com `cancelled_by` e `cancelled_at`. A solicitação vai para `DESISTENCIA` e sai da fila de análise; não há `Booking` a excluir. Fica fora das decididas e das aprovadas nos relatórios.
 
 ```mermaid

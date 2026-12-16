@@ -21,7 +21,7 @@ Solicitação, conflitos e máquina de estados, no model.
 | `RejectTests` | Rejeitar exige e grava o motivo, também depois de uma alternativa |
 | `SuggestTests` | A alternativa mantém os dados originais, com mensagem opcional; recusa igual ao original, ocupada ou inválida; nova substitui a anterior; aceitar cria o agendamento com a alternativa, se livre; recusar encerra sem agendamento; só o solicitante responde |
 | `TransitionTests` | Só as transições da tabela são aceitas; decisão dupla recusada |
-| `CancelTests` | Solicitante e analista cancelam e liberam o horário até uma hora antes do início, contando a alternativa aceita; outro usuário e solicitações não aprovadas recusados |
+| `CancelTests` | Solicitante e analista cancelam e liberam o horário até o prazo das configurações gerais antes do início, contando a alternativa aceita; outro usuário e solicitações não aprovadas recusados |
 | `ConcurrentApprovalTests` | Aprovações simultâneas criam um só agendamento |
 | `SpaceDeletionTests` | Espaço com solicitação não é excluído |
 

@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from accounts.tests.roles import management_role
+from audit import catalog as audit_catalog
 from audit.models import AuditLog
 from outbox.models import OutboxEntry
 from system_settings.models import PASSWORD_FOR_NEW_DESTINATION_MESSAGE, SystemSetting
@@ -55,17 +56,32 @@ class SmtpViewTests(IsolatedCasesMixin, TestCase):
             self.assertTrue(page.context['form'].initial['manual_approval'])
             self.assertContains(page, 'role="switch"')
         with self.case('desliga com auditoria'):
-            response = self.client.post(reverse('settings_general'), {})
+            response = self.client.post(reverse('settings_general'), {'cancel_deadline_hours': '1', 'audit_enabled': 'on'})
             self.assertRedirects(response, reverse('settings_general'), fetch_redirect_response=False)
             self.assertFalse(SystemSetting.objects.general().manual_approval)
             entry = AuditLog.objects.get(resource_id=SystemSetting.Kind.GENERAL)
-            self.assertEqual((entry.old_values, entry.new_values), ({'aprovacao_manual': True}, {'aprovacao_manual': False}))
+            self.assertEqual(
+                (entry.old_values['aprovacao_manual'], entry.new_values['aprovacao_manual']), (True, False),
+            )
             self.assertContains(self.client.get(reverse('settings_general')), 'Configurações gerais salvas.')
         with self.case('liga de novo pelo htmx, sem sair da página'):
             SystemSetting.objects.save_general(manual_approval=False)
-            response = self.client.post(reverse('settings_general'), {'manual_approval': 'on'}, headers={'HX-Request': 'true'})
+            response = self.client.post(reverse('settings_general'), {'manual_approval': 'on', 'cancel_deadline_hours': '1', 'audit_enabled': 'on'}, headers={'HX-Request': 'true'})
             self.assertContains(response, 'Configurações gerais salvas.')
             self.assertTrue(SystemSetting.objects.general().manual_approval)
+        with self.case('prazo de cancelamento'):
+            self.client.post(reverse('settings_general'), {'manual_approval': 'on', 'cancel_deadline_hours': '6', 'audit_enabled': 'on'})
+            self.assertEqual(SystemSetting.objects.general().cancel_deadline_hours, 6)
+            response = self.client.post(reverse('settings_general'), {'manual_approval': 'on', 'cancel_deadline_hours': '200'})
+            self.assertFormError(response.context['form'], 'cancel_deadline_hours', 'Informe um prazo entre 0 e 168 horas.')
+            self.assertEqual(SystemSetting.objects.general().cancel_deadline_hours, 6)
+        with self.case('auditoria desligada não grava nada'):
+            self.client.post(reverse('settings_general'), {'manual_approval': 'on', 'cancel_deadline_hours': '1'})
+            self.assertFalse(SystemSetting.objects.general().audit_enabled)
+            self.assertFalse(AuditLog.objects.filter(resource=audit_catalog.SETTINGS).exists())
+            self.assertIsNone(AuditLog.objects.record(audit_catalog.UPDATE, audit_catalog.USER, resource_id=1))
+            self.client.post(reverse('settings_general'), {'manual_approval': 'on', 'cancel_deadline_hours': '1', 'audit_enabled': 'on'})
+            self.assertEqual(AuditLog.objects.filter(resource=audit_catalog.SETTINGS).count(), 1)
 
     def test_refusals_appear_on_the_field(self):
         with self.case('servidor novo sem senha'):

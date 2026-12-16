@@ -305,7 +305,7 @@ AGENDA_CANCEL = Feature(
             marks=('Cancelar agendamento',),
         ),
         Step(
-            text='Informe o motivo, se quiser, e confirme. O cancelamento vale até 1 hora antes do início e deixa o espaço disponível.',
+            text='Informe o motivo, se quiser, e confirme. O cancelamento vale até o prazo definido nas configurações gerais e deixa o espaço disponível.',
             alt='Confirmação do cancelamento com o botão de confirmar destacado.',
             marks=('Confirme o cancelamento',),
         ),

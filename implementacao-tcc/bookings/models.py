@@ -1,6 +1,6 @@
 """Solicitação e agendamento; as transições travam a solicitação e o espaço, e a ExclusionConstraint barra a sobreposição."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
@@ -24,7 +24,6 @@ from system_settings.models import SystemSetting
 DESCRIPTION_MAX_LENGTH = 500
 REASON_MAX_LENGTH = 500
 STUDENT_COUNT_MAX = 999
-CANCEL_DEADLINE = timedelta(hours=1)
 
 DESCRIPTION_REQUIRED_MESSAGE = 'Informe a descrição do uso do espaço.'
 STUDENT_COUNT_REQUIRED_MESSAGE = 'Informe a quantidade de alunos.'
@@ -39,7 +38,6 @@ PERMISSION_MESSAGE = 'Sem permissão para esta ação na Agenda.'
 SEMESTER_REQUIRED_MESSAGE = 'Escolha o semestre.'
 REQUESTER_REQUIRED_MESSAGE = 'Escolha o usuário.'
 SUBJECT_OUTSIDE_COURSE_MESSAGE = 'Esta disciplina não é do curso escolhido. Escolha outra disciplina.'
-CANCEL_DEADLINE_MESSAGE = 'O agendamento só pode ser cancelado até 1 hora antes do início.'
 CANCEL_PERMISSION_MESSAGE = 'Só quem solicitou ou quem analisa a Agenda pode cancelar este agendamento.'
 ASSIGNMENT_OUTSIDE_SUBJECT_MESSAGE = 'Esta turma não é da disciplina escolhida. Escolha outra turma.'
 
@@ -363,7 +361,7 @@ class BookingRequest(models.Model):
 
     @property
     def approved_automatically(self):
-        return self.decided_at is not None and self.decided_by_id is None and not self.has_suggestion
+        return self.decided_at is not None and self.decided_by_id is None
 
     def reject(self, user, reason):
         """Rejeita a solicitação pendente ou com alternativa, com o motivo obrigatório."""
@@ -460,14 +458,14 @@ class BookingRequest(models.Model):
 
     def within_cancel_deadline(self):
         booking = Booking.objects.filter(request=self).values_list('starts_at', flat=True).first()
-        return booking is not None and timezone.now() < booking - CANCEL_DEADLINE
+        return booking is not None and timezone.now() < booking - SystemSetting.objects.general().cancel_deadline
 
     def can_cancel(self, user):
         """Diz se o botão "Cancelar agendamento" aparece para o usuário; a operação confere de novo."""
         return self.status == self.Status.APPROVED and self.may_cancel(user) and self.within_cancel_deadline()
 
     def cancel(self, user, reason=''):
-        """Cancela até 1 hora antes do início, excluindo o agendamento para liberar o espaço."""
+        """Cancela até o prazo das configurações gerais antes do início, excluindo o agendamento para liberar o espaço."""
         with transaction.atomic():
             current = self.locked()
             if not current.may_cancel(user):
@@ -475,8 +473,9 @@ class BookingRequest(models.Model):
             if current.status != self.Status.APPROVED:
                 raise InvalidTransition(current.status)
             booking = Booking.objects.select_for_update().select_related('space').get(request=current)
-            if timezone.now() >= booking.starts_at - CANCEL_DEADLINE:
-                raise ValidationError(CANCEL_DEADLINE_MESSAGE, code='deadline')
+            general = SystemSetting.objects.general()
+            if timezone.now() >= booking.starts_at - general.cancel_deadline:
+                raise ValidationError(general.cancel_deadline_message(), code='deadline')
             current.status = self.Status.CANCELLED
             current.cancelled_by = user
             current.cancelled_at = timezone.now()

@@ -1,6 +1,6 @@
 from django import forms
 
-from system_settings.models import Security
+from system_settings.models import CANCEL_DEADLINE_MAX_HOURS, Security
 
 
 class SmtpForm(forms.Form):
@@ -66,4 +66,23 @@ class GeneralSettingsForm(forms.Form):
         on_label='Manual',
         off_label='Automática',
         help_text='Desligada, a solicitação com horário disponível é aprovada no envio, sem análise.',
+    )
+    cancel_deadline_hours = forms.IntegerField(
+        label='Prazo para cancelar o agendamento',
+        min_value=0,
+        max_value=CANCEL_DEADLINE_MAX_HOURS,
+        help_text='Horas antes do início até quando o agendamento aprovado pode ser cancelado. Com 0, vale até o início.',
+        widget=forms.NumberInput(attrs={'class': 'input setting-number', 'inputmode': 'numeric'}),
+        error_messages={
+            'required': f'Informe um prazo entre 0 e {CANCEL_DEADLINE_MAX_HOURS} horas.',
+            'invalid': f'Informe um prazo entre 0 e {CANCEL_DEADLINE_MAX_HOURS} horas.',
+            'min_value': f'Informe um prazo entre 0 e {CANCEL_DEADLINE_MAX_HOURS} horas.',
+            'max_value': f'Informe um prazo entre 0 e {CANCEL_DEADLINE_MAX_HOURS} horas.',
+        },
+    )
+    audit_enabled = SwitchField(
+        label='Registro de auditoria',
+        on_label='Ativo',
+        off_label='Desativado',
+        help_text='Desativado, nenhuma ação do sistema é registrada na auditoria.',
     )

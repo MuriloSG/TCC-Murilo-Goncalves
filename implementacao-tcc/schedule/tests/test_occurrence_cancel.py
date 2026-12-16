@@ -142,7 +142,7 @@ class CancelViewTests(CancelTestCase):
             self.assertIn(expected, text)
         self.assertFalse(AllocationException.objects.exists())
         with self.case('htmx mantém a semana da grade'):
-            current = f'http://testserver{GRID}?semestre=2026/2&sala=Sala+5&semana=2026-09-28'
+            current = f'http://salinas.testserver{GRID}?semestre=2026/2&sala=Sala+5&semana=2026-09-28'
             response = self.client.post(self.cancel_url(), HTTP_HX_REQUEST='true', HTTP_HX_CURRENT_URL=current)
             self.assertEqual(response['HX-Redirect'], f'{GRID}?semestre=2026/2&sala=Sala+5&semana=2026-09-28')
         response = self.client.post(self.cancel_url())

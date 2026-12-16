@@ -1,17 +1,46 @@
-"""Runner que registra os bancos de teste que criou, os únicos liberados pela trava sem o banco local."""
+"""Runner dos testes: hosts de campus nas requisições e registro dos bancos de teste que criou.
+
+Os bancos registrados são os únicos liberados pela trava sem o banco local.
+"""
 
 import logging
 import os
 
 from django.conf import settings
 from django.db import connections
+from django.test.client import RequestFactory
 from django.test.runner import DiscoverRunner
 
 created_test_databases = set()
 
+TEST_BASE_DOMAIN = 'testserver'
+TEST_TENANT_HOST = f'salinas.{TEST_BASE_DOMAIN}'
+
 
 class TestRunner(DiscoverRunner):
-    """Deixa os loggers em WARNING após a descoberta, que reconfigura o log, salvo com `DJANGO_LOG_LEVEL`."""
+    """Deixa os loggers em WARNING após a descoberta, que reconfigura o log, salvo com `DJANGO_LOG_LEVEL`.
+
+    As requisições de teste, do `Client` e do `RequestFactory`, saem por padrão do host do Campus Salinas,
+    criado pela migration `tenancy.0002_salinas`, porque o `TenantMiddleware` responde 404 a host sem
+    campus. Um teste escolhe outro host com `HTTP_HOST` ou `headers={'host': ...}`.
+    """
+
+    def setup_test_environment(self, **kwargs):
+        super().setup_test_environment(**kwargs)
+        self.saved_tenant_settings = settings.TENANT_BASE_DOMAIN, settings.DEFAULT_TENANT
+        settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, f'.{TEST_BASE_DOMAIN}']
+        settings.TENANT_BASE_DOMAIN = TEST_BASE_DOMAIN
+        settings.DEFAULT_TENANT = ''
+        base_environ = RequestFactory._base_environ
+        self.saved_base_environ = base_environ
+        RequestFactory._base_environ = lambda factory, **request: {
+            'HTTP_HOST': TEST_TENANT_HOST, **base_environ(factory, **request),
+        }
+
+    def teardown_test_environment(self, **kwargs):
+        RequestFactory._base_environ = self.saved_base_environ
+        settings.TENANT_BASE_DOMAIN, settings.DEFAULT_TENANT = self.saved_tenant_settings
+        super().teardown_test_environment(**kwargs)
 
     def setup_databases(self, **kwargs):
         level = os.environ.setdefault('DJANGO_LOG_LEVEL', 'WARNING').upper()

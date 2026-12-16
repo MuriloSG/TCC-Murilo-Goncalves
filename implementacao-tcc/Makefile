@@ -15,11 +15,11 @@ up: ## Sobe o ambiente em segundo plano, reconstruindo as imagens e reinstalando
 
 dev-network: ## Sobe o ambiente aceitando acessos de outros aparelhos da rede local (ex.: o celular no mesmo Wi-Fi)
 	@test -n "$(LOCAL_IP)" || { echo "Não foi possível descobrir o IPv4 da rede local. Informe-o: make dev-network LOCAL_IP=192.168.0.10"; exit 1; }
-	DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1,$(LOCAL_IP)" DJANGO_SITE_URL="http://$(LOCAL_IP):8000" $(COMPOSE) up -d --build --renew-anon-volumes
+	DJANGO_ALLOWED_HOSTS=".localhost,127.0.0.1,$(LOCAL_IP)" DJANGO_SITE_URL="http://$(LOCAL_IP):8000" DJANGO_DEFAULT_TENANT=salinas $(COMPOSE) up -d --build --renew-anon-volumes
 	@echo
 	@echo "Aplicação disponível na rede local na porta 8000:"
-	@echo "  neste computador: http://localhost:8000/"
-	@echo "  no celular:       http://$(LOCAL_IP):8000/"
+	@echo "  neste computador: http://salinas.localhost:8000/"
+	@echo "  no celular:       http://$(LOCAL_IP):8000/ (Campus Salinas)"
 	@echo
 	@echo "Acompanhe os logs com make logs e pare o ambiente com make down."
 

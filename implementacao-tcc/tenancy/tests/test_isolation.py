@@ -18,7 +18,7 @@ class TenantDataTestCase(IsolatedCasesMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         create_tables()
-        cls.salinas = Tenant.objects.create(name='Campus Salinas', short_name='Salinas', slug='salinas')
+        cls.salinas = Tenant.objects.get(slug='salinas')
         cls.januaria = Tenant.objects.create(name='Campus Januária', short_name='Januária', slug='januaria')
         with tenant_context(cls.salinas):
             cls.building = Building.objects.create(name='Prédio A')

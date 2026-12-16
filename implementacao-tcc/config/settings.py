@@ -48,6 +48,8 @@ SECURE_COOKIES = env_flag('DJANGO_SECURE_COOKIES', not DEBUG)
 SESSION_COOKIE_SECURE = SECURE_COOKIES
 CSRF_COOKIE_SECURE = SECURE_COOKIES
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+SESSION_COOKIE_DOMAIN = os.environ.get('DJANGO_SESSION_COOKIE_DOMAIN') or None
+USE_X_FORWARDED_HOST = env_flag('DJANGO_USE_X_FORWARDED_HOST', False)
 SECURE_SSL_REDIRECT = env_flag('DJANGO_SECURE_SSL_REDIRECT', False)
 SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '0'))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env_flag('DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS', False)
@@ -56,6 +58,10 @@ TRUSTED_PROXY_SSL_HEADER = os.environ.get('DJANGO_TRUSTED_PROXY_SSL_HEADER', '')
 SECURE_PROXY_SSL_HEADER = (TRUSTED_PROXY_SSL_HEADER, 'https') if TRUSTED_PROXY_SSL_HEADER else None
 ALLAUTH_TRUSTED_PROXY_COUNT = int(os.environ.get('DJANGO_TRUSTED_PROXY_COUNT', '0'))
 ALLAUTH_TRUSTED_CLIENT_IP_HEADER = os.environ.get('DJANGO_TRUSTED_CLIENT_IP_HEADER') or None
+
+TENANT_BASE_DOMAIN = os.environ.get('DJANGO_TENANT_BASE_DOMAIN', 'localhost').lower()
+PLATFORM_ADMIN_SUBDOMAIN = os.environ.get('DJANGO_PLATFORM_ADMIN_SUBDOMAIN', 'admin').lower()
+DEFAULT_TENANT = os.environ.get('DJANGO_DEFAULT_TENANT', '')
 
 
 # Application definition
@@ -90,6 +96,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'tenancy.middleware.TenantMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

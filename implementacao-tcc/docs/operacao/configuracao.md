@@ -44,6 +44,11 @@ Implementação: `accounts.utils.require_safe_database`, chamada na primeira lin
 |---|---|
 | `DJANGO_DEBUG` | Ativo só com `1`. O padrão do `compose.yaml` é `1`; em produção, omita ou use outro valor |
 | `DJANGO_ALLOWED_HOSTS` | Lista separada por vírgula. Vazia com `DEBUG` desligado recusa todos os hosts. Também é a lista de origens aceitas no WebSocket das notificações; nunca use `*` |
+| `DJANGO_TENANT_BASE_DOMAIN` | Domínio base dos campi (padrão `localhost`). Cada campus responde em `<slug>.<domínio>`; o domínio base, o `www.`, o subdomínio do painel da plataforma e o slug inexistente ou de campus desativado respondem 404. O `check --deploy` recusa `localhost` (`tenancy.E003`) |
+| `DJANGO_PLATFORM_ADMIN_SUBDOMAIN` | Subdomínio do painel da plataforma (padrão `admin`), que nunca é campus |
+| `DJANGO_SESSION_COOKIE_DOMAIN` | Domínio do cookie de sessão, com ponto inicial (`.exemplo.com.br`), para a mesma sessão valer em todos os campi. O cookie de CSRF continua restrito ao host. O `check --deploy` recusa domínio fora do domínio base (`tenancy.E004`). Trocar o valor em produção exige invalidar as sessões |
+| `DJANGO_USE_X_FORWARDED_HOST` | `1` faz o Django ler o host de `X-Forwarded-Host`. Só se o proxy entregar o host público nesse cabeçalho e sempre o sobrescrever |
+| `DJANGO_DEFAULT_TENANT` | Slug do campus aberto por host fora do domínio base, como o IP da rede local no `make dev-network`. Só vale com `DEBUG`; definido, o `check --deploy` avisa (`tenancy.W001`) |
 | `DJANGO_LOG_LEVEL` | Nível dos loggers do projeto. Padrão e recomendado em produção: `INFO`. `DEBUG` inclui o traceback das falhas de importação |
 | `DJANGO_SITE_URL` | Base dos links nos e-mails enviados pelo worker (que não tem requisição) |
 | `DJANGO_EMAIL_BACKEND` | Padrão: console. Para enviar de fato, `django.core.mail.backends.smtp.EmailBackend`. As credenciais vêm da interface, não de variáveis |

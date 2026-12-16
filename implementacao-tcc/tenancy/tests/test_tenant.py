@@ -11,7 +11,7 @@ from tenancy.models import Tenant, TenantAwareModel
 
 class TenantSlugTests(IsolatedCasesMixin, TestCase):
     def test_slug_must_be_a_subdomain_label_not_reserved(self):
-        for slug in ('salinas', 'montes-claros', 'c10'):
+        for slug in ('januaria', 'montes-claros', 'c10'):
             with self.case(slug):
                 Tenant(name='Campus', short_name='C', slug=slug).full_clean()
         for slug in ('ab', 'Salinas', 'são-joão', '1campus', 'campus-', 'a--b', 'admin', 'www', 'x' * 41):

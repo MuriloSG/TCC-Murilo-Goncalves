@@ -347,7 +347,7 @@ class ViewTests(RecurrenceTestCase):
         with self.case('htmx abre a sala nova'):
             response = self.client.post(
                 self.url(), self.form_data() | {'confirmar': '1'},
-                headers={'HX-Request': 'true', 'HX-Current-URL': 'http://testserver/ensalamento/?sala=Sala+5&semana=2026-10-05'},
+                headers={'HX-Request': 'true', 'HX-Current-URL': 'http://salinas.testserver/ensalamento/?sala=Sala+5&semana=2026-10-05'},
             )
             self.assertIn('sala=Sala+9', response['HX-Redirect'])
         with self.case('duração enviada pelo formulário'):

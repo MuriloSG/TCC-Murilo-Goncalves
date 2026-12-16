@@ -28,8 +28,8 @@ make manage cmd="create_superadmin"    # cria o primeiro superadmin (pede e-mail
 
 Depois:
 
-- `http://localhost:8000/` abre o calendário público, sem login.
-- `http://localhost:8000/contas/login/` é a entrada do sistema, com o e-mail e a senha do superadmin.
+- `http://salinas.localhost:8000/` abre o calendário público do Campus Salinas, sem login. Cada campus responde no próprio subdomínio (`<slug>.localhost`), e o Campus Salinas é criado pelas migrations. `http://localhost:8000/` e endereços de campus inexistente ou desativado respondem 404.
+- `http://salinas.localhost:8000/contas/login/` é a entrada do sistema, com o e-mail e a senha do superadmin.
 - Cadastre um servidor de e-mail em **Configurações > E-mail** (veja [E-mails no desenvolvimento](#e-mails-no-desenvolvimento)). Sem isso nenhum e-mail sai, nem nos logs.
 
 Para conceder ou retirar o superadmin de um usuário existente: `make manage cmd="set_superadmin maria@ifnmg.edu.br --grant"` (ou `--revoke`).
@@ -40,7 +40,7 @@ Para conceder ou retirar o superadmin de um usuário existente: `make manage cmd
 |---|---|---|
 | `make` ou `make help` | — | Lista os comandos disponíveis |
 | `make up` | `docker compose up -d --build --renew-anon-volumes` | Sobe o ambiente em segundo plano, reconstruindo as imagens e reinstalando as dependências de Node.js se necessário |
-| `make dev-network` | `DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1,<IP>" DJANGO_SITE_URL="http://<IP>:8000" docker compose up -d --build --renew-anon-volumes` | Sobe o ambiente aceitando acessos de outros aparelhos da mesma rede local |
+| `make dev-network` | `DJANGO_ALLOWED_HOSTS=".localhost,127.0.0.1,<IP>" DJANGO_SITE_URL="http://<IP>:8000" DJANGO_DEFAULT_TENANT=salinas docker compose up -d --build --renew-anon-volumes` | Sobe o ambiente aceitando acessos de outros aparelhos da mesma rede local; o IP, sem subdomínio, abre o Campus Salinas |
 | `make down` | `docker compose down` | Para e remove os containers; os dados do banco são mantidos |
 | `make logs` | `docker compose logs -f` | Acompanha os logs dos containers |
 | `make migrate` | `docker compose run --rm web python manage.py migrate` | Aplica as migrations pendentes |
@@ -88,8 +88,13 @@ Para conceder ou retirar o superadmin de um usuário existente: `make manage cmd
 | `DJANGO_DEBUG` | `1` | Modo de depuração, ativo somente com o valor `1` |
 | `DJANGO_ENVIRONMENT` | vazio | Declara a instalação. Só o valor exato `local`, junto com `DJANGO_LOCAL_DATABASE` e a marca no banco, libera `flush`, `clear_data`, `delete_users` e `set_passwords`; vazio ou qualquer outro valor os recusa |
 | `DJANGO_LOCAL_DATABASE` | vazio | Banco local esperado, em `host:porta/nome` (`db:5432/agendamento`). Precisa ser igual ao banco configurado para liberar os comandos destrutivos |
-| `DJANGO_ALLOWED_HOSTS` | vazio | Hosts aceitos, separados por vírgula; vazio com `DJANGO_DEBUG=1` aceita apenas `localhost` e `127.0.0.1` |
-| `DJANGO_SITE_URL` | `http://localhost:8000` | Endereço usado nos links dos e-mails enviados pelo `worker` |
+| `DJANGO_ALLOWED_HOSTS` | `.localhost,127.0.0.1` | Hosts aceitos, separados por vírgula; o ponto inicial aceita o domínio e todos os subdomínios |
+| `DJANGO_SITE_URL` | `http://salinas.localhost:8000` | Endereço usado nos links dos e-mails enviados pelo `worker` |
+| `DJANGO_TENANT_BASE_DOMAIN` | `localhost` | Domínio base dos campi: cada campus responde em `<slug>.<domínio>` |
+| `DJANGO_PLATFORM_ADMIN_SUBDOMAIN` | `admin` | Subdomínio reservado ao painel da plataforma, que nunca é campus |
+| `DJANGO_SESSION_COOKIE_DOMAIN` | vazio | Domínio do cookie de sessão; em produção, `.<domínio base>`, para a mesma sessão valer em todos os campi |
+| `DJANGO_USE_X_FORWARDED_HOST` | vazio | `1` só se o proxy entregar o host público em `X-Forwarded-Host` |
+| `DJANGO_DEFAULT_TENANT` | vazio | Slug do campus aberto por host fora do domínio base, como o IP da rede local; só vale com `DJANGO_DEBUG=1` |
 | `POSTGRES_DB` | `agendamento` | Nome do banco de dados |
 | `POSTGRES_USER` | `agendamento` | Usuário do banco de dados |
 | `POSTGRES_PASSWORD` | `agendamento` | Senha do banco de dados |

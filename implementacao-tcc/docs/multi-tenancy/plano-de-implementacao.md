@@ -47,6 +47,7 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F1. Núcleo `tenancy`
 
+- **Situação:** **concluída em 16/12/2026.** O check ganhou também o `tenancy.E002` (manager adicional que não filtra), e as escritas em massa (`bulk_create`, `bulk_update`, `update()`) aplicam as conferências do `save()`.
 - **Objetivo:** mecanismo de isolamento pronto e testado isoladamente, ainda sem uso pelos models.
 - **Alterações:** app `tenancy` com `Tenant`, `context.py` (`tenant_context`, `platform_scope`, `current_tenant`), `expressions.py` (`CurrentTenantId`), `managers.py` (`TenantQuerySet`, `TenantManager`, `UnscopedManager`), `TenantAwareModel`, exceções, check `tenancy.E001`, `testing.py`.
 - **Apps/models:** `tenancy` (novo); `config/settings.py` (`INSTALLED_APPS`).
@@ -58,6 +59,11 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F2. Contexto na requisição e nos testes
 
+- **Situação:** **concluída em 16/12/2026**, com quatro ajustes de escopo:
+  - a migration `tenancy.0002_salinas` (passo 2 da [migração](migracao-campus-salinas.md#2-ordem-das-migrations)) veio para a F2, porque o middleware e os testes precisam de um campus com identificador estável. O slug é fixo (`salinas`), sem `DJANGO_INITIAL_TENANT_SLUG`;
+  - o host dos testes é definido uma vez no `config.test_runner.TestRunner`: toda requisição do `Client` e do `RequestFactory` sai de `salinas.testserver`, sem alterar as classes de teste. O `TenantTestMixin` e o vínculo nos helpers (`roles.py`, `bookings/tests/base.py`, `system_settings/tests/base.py`) ficam para a F3 e a F4, quando os models passam a ter campus e o vínculo passa a existir;
+  - o domínio base e o subdomínio `admin` respondem 404 até a F6 e a F8, que criam as rotas deles; o `config/urls_public.py` nasce na F6;
+  - o cache do campus por slug (60 s, só campus ativo) é invalidado pelo `Tenant.save()` e `delete()`, agora e no commit.
 - **Objetivo:** toda requisição e todo teste rodam com campus definido.
 - **Alterações:** `TenantMiddleware` (host → campus, URLConf por host, 404), settings novos ([domínios, 5](dominios-e-infraestrutura.md#5-variáveis-de-ambiente-novas)), suporte a `*.localhost`, `TenantTestMixin` nas classes base de teste, `HTTP_HOST` nos clientes de teste.
 - **Apps:** `tenancy`, `config`, testes de todos os apps (só classes base e helpers).

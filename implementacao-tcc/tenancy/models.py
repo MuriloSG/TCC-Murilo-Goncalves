@@ -7,6 +7,7 @@ from django.db.models import Q
 
 from tenancy.context import current_tenant
 from tenancy.exceptions import CrossTenantWrite
+from tenancy.hosts import forget_tenant
 from tenancy.managers import TenantManager, UnscopedManager
 from tenancy.writes import assign_tenant, check_references
 
@@ -63,6 +64,22 @@ class Tenant(models.Model):
 
     def __str__(self):
         return self.name
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        instance._stored_slug = instance.__dict__.get('slug')
+        return instance
+
+    def save(self, *args, **kwargs):
+        """Grava e tira do cache dos hosts o slug atual e o anterior."""
+        super().save(*args, **kwargs)
+        forget_tenant(self.slug, getattr(self, '_stored_slug', None))
+        self._stored_slug = self.slug
+
+    def delete(self, *args, **kwargs):
+        forget_tenant(self.slug, getattr(self, '_stored_slug', None))
+        return super().delete(*args, **kwargs)
 
 
 class TenantAwareModel(models.Model):

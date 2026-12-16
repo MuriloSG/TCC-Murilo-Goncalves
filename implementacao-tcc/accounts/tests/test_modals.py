@@ -143,14 +143,14 @@ class FormModalTests(ModalTestCase):
             response = self.client.post(
                 f'/usuarios/{self.target.pk}/editar/',
                 {'name': 'Maria de Sousa', 'email': 'maria@ifnmg.edu.br'},
-                headers=HTMX | {'HX-Current-URL': 'http://testserver/usuarios/?q=maria&situacao=ativos'},
+                headers=HTMX | {'HX-Current-URL': 'http://salinas.testserver/usuarios/?q=maria&situacao=ativos'},
             )
             self.assertClientRedirect(response, '/usuarios/?q=maria&situacao=ativos')
         with self.case('outra tela'):
             response = self.client.post(
                 f'/perfis/{self.role.pk}/editar/',
                 {'name': 'Coordenação de curso', 'description': ''},
-                headers=HTMX | {'HX-Current-URL': 'http://testserver/perfis/?pagina=2'},
+                headers=HTMX | {'HX-Current-URL': 'http://salinas.testserver/perfis/?pagina=2'},
             )
             self.assertClientRedirect(response, f'/perfis/{self.role.pk}/')
 
@@ -202,7 +202,7 @@ class ConfirmationModalTests(ModalTestCase):
         with self.case('volta à origem'):
             response = self.client.post(
                 f'/usuarios/{self.admin.pk}/desativar/',
-                headers=HTMX | {'HX-Current-URL': 'http://testserver/usuarios/?q=ana'},
+                headers=HTMX | {'HX-Current-URL': 'http://salinas.testserver/usuarios/?q=ana'},
             )
             self.assertClientRedirect(response, '/usuarios/?q=ana')
             self.assertTrue(User.objects.get(pk=self.admin.pk).is_active)

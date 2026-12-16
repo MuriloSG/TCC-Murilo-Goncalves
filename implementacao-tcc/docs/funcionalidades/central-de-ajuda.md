@@ -34,7 +34,7 @@ As imagens ficam em `tutorials/static/tutorials/<funcionalidade>/<número>-compu
 | Relatórios | Consultar o mapa de calor, Consultar o relatório de solicitações |
 | Notificações | Publicar uma notificação |
 | Administração | Gerenciar os usuários, Importar usuários, Gerenciar os perfis e as permissões, Consultar a auditoria |
-| Configurações | Configurar o servidor de e-mail |
+| Configurações | Definir as configurações gerais, Configurar o servidor de e-mail |
 
 O calendário público e o login ficaram de fora: quem ainda não entrou no sistema não chega à central.
 
@@ -75,6 +75,8 @@ As 10 imagens de Alterar a senha e o nome (5 passos) foram geradas em 17/11/2026
 As 3 imagens de celular da Agenda (Consultar a agenda, passos 1 e 4, e Solicitar agendamento, passo 2) foram geradas em 23/11/2026 do mesmo jeito, depois de os filtros da Agenda passarem a ocupar uma linha cada no celular. O banco temporário, com "Bruno Exemplo" e a semana de 26/10/2026 das capturas do computador, foi apagado depois da geração, e o roteiro não ficou no repositório.
 
 A imagem de celular do passo 2 de Consultar a grade do ensalamento foi gerada em 24/11/2026 do mesmo jeito, depois de os filtros do ensalamento também passarem a ocupar uma linha cada no celular. O banco temporário, com "Bruno Exemplo", "Ana Exemplo" e a semana de 26/10/2026, foi apagado depois da geração, e o roteiro não ficou no repositório.
+
+As 8 imagens de Definir as configurações gerais (4 passos) foram geradas em 16/12/2026 do mesmo jeito, num banco temporário só com a usuária fictícia "Ana Exemplo", como superadmin, apagado depois da geração. O roteiro não ficou no repositório.
 
 ## Manutenção
 

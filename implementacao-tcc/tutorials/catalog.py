@@ -863,6 +863,37 @@ AUDIT = Feature(
     ),
 )
 
+GENERAL_SETTINGS = Feature(
+    slug='configuracoes-gerais',
+    title='Definir as configurações gerais',
+    goal='Escolher como as solicitações são aprovadas, até quando um agendamento pode ser cancelado e se a auditoria registra as ações.',
+    permissions=(permissions.SETTINGS_EDIT,),
+    screen='settings_general',
+    screen_label='Abrir as configurações gerais',
+    steps=(
+        Step(
+            text='Em Configurações, escolha Gerais. A tela mostra as regras dos agendamentos e da auditoria. Cada mudança é salva na hora.',
+            alt='Tela Configurações gerais com os grupos Agendamentos e Auditoria destacados.',
+            marks=('Agendamentos', 'Auditoria'),
+        ),
+        Step(
+            text='Na chave Aprovação manual das solicitações, escolha Manual para que cada solicitação passe por análise, ou Automática para aprovar no envio a solicitação com horário disponível.',
+            alt='Tela Configurações gerais com a chave da aprovação das solicitações destacada.',
+            marks=('Aprovação das solicitações',),
+        ),
+        Step(
+            text='Em Prazo para cancelar o agendamento, informe quantas horas antes do início o agendamento aprovado ainda pode ser cancelado e escolha Salvar. Com 0, vale até o início.',
+            alt='Tela Configurações gerais com o prazo de cancelamento e o botão Salvar destacados.',
+            marks=('Prazo em horas', 'Salve'),
+        ),
+        Step(
+            text='Na chave Registro de auditoria, escolha Ativo para registrar as ações do sistema, ou Desativado para parar o registro.',
+            alt='Tela Configurações gerais com a chave do registro de auditoria destacada.',
+            marks=('Registro de auditoria',),
+        ),
+    ),
+)
+
 EMAIL_SERVER = Feature(
     slug='servidor-de-email',
     title='Configurar o servidor de e-mail',
@@ -901,7 +932,7 @@ MODULES = (
     Module('relatorios', 'Relatórios', (HEATMAP, REQUESTS_REPORT)),
     Module('notificacoes', 'Notificações', (NOTICE_PUBLISH,)),
     Module('administracao', 'Administração', (USERS, USERS_IMPORT, ROLES, AUDIT)),
-    Module('configuracoes', 'Configurações', (EMAIL_SERVER,)),
+    Module('configuracoes', 'Configurações', (GENERAL_SETTINGS, EMAIL_SERVER)),
 )
 
 
@@ -922,6 +953,7 @@ SCREENS = (
     Screen('user_', 'Ajuda dos usuários', (USERS, USERS_IMPORT)),
     Screen('role_', 'Ajuda dos perfis e das permissões', (ROLES,)),
     Screen('audit_', 'Ajuda da auditoria', (AUDIT,)),
+    Screen('settings_general', 'Ajuda das configurações gerais', (GENERAL_SETTINGS,)),
     Screen('settings_email', 'Ajuda do servidor de e-mail', (EMAIL_SERVER,)),
 )
 

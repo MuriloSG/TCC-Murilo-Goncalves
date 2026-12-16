@@ -23,7 +23,18 @@ class TestRunner(DiscoverRunner):
     As requisições de teste, do `Client` e do `RequestFactory`, saem por padrão do host do Campus Salinas,
     criado pela migration `tenancy.0002_salinas`, porque o `TenantMiddleware` responde 404 a host sem
     campus. Um teste escolhe outro host com `HTTP_HOST` ou `headers={'host': ...}`.
+
+    A suíte roda dentro do Campus Salinas, como cada requisição roda dentro do campus do host: os testes
+    gravam e leem os models de campus sem abrir o contexto. Teste que confere o comportamento sem campus usa
+    `tenancy.context.without_tenant`, e thread criada pelo teste abre o próprio contexto.
     """
+
+    def run_suite(self, suite, **kwargs):
+        from tenancy.context import tenant_context
+        from tenancy.models import Tenant
+
+        with tenant_context(Tenant.objects.get(slug=TEST_TENANT_HOST.partition('.')[0])):
+            return super().run_suite(suite, **kwargs)
 
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)

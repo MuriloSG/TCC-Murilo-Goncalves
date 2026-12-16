@@ -30,6 +30,10 @@ def validate_tenant_slug(value):
         raise ValidationError('Este endereço é reservado pela plataforma. Use outro.', code='reserved_slug')
 
 
+def without_tenant(exclude):
+    return None if exclude is None else set(exclude) - {'tenant'}
+
+
 class Tenant(models.Model):
     """Campus atendido pela plataforma; o slug é o rótulo do subdomínio.
 
@@ -107,10 +111,38 @@ class TenantAwareModel(models.Model):
         return instance
 
     def clean_fields(self, exclude=None):
-        """Preenche o campus antes da validação, que confere unicidades que incluem o campus."""
+        """Preenche o campus antes da validação, que confere unicidades que incluem o campus.
+
+        O campus fica fora da validação dos campos: vem do contexto e é conferido no `save()`, e validá-lo
+        custaria uma consulta por registro.
+        """
         if self.tenant_id is None and current_tenant() is not None:
             self.tenant = current_tenant()
-        super().clean_fields(exclude)
+        super().clean_fields({*(exclude or ()), 'tenant'})
+
+    def validate_unique(self, exclude=None):
+        """Confere as unicidades com o campus, que o formulário exclui por não ser um campo dele."""
+        super().validate_unique(without_tenant(exclude))
+
+    def validate_constraints(self, exclude=None):
+        """Confere as restrições com o campus e põe a unicidade `(campus, campo)` no erro do campo.
+
+        Sem isso, a unicidade de dois campos iria para os erros gerais do formulário, e não para o campo
+        que o usuário preencheu, como acontecia com o `unique=True` antes do campus.
+        """
+        exclude = without_tenant(exclude)
+        errors = {}
+        for constraint in self._meta.constraints:
+            try:
+                constraint.validate(type(self), self, exclude=exclude, using=self._state.db or 'default')
+            except ValidationError as error:
+                fields = getattr(constraint, 'fields', ())
+                if len(fields) == 2 and fields[0] == 'tenant':
+                    errors.setdefault(fields[1], []).extend(error.error_list)
+                else:
+                    errors = error.update_error_dict(errors)
+        if errors:
+            raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
         stored = getattr(self, '_stored_tenant_id', None)

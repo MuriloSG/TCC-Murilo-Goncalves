@@ -19,6 +19,8 @@ from audit import catalog
 from audit.models import AuditLog
 from schedule import public_cache
 from schedule.utils import normalize_name
+from tenancy.managers import TenantManager, TenantQuerySet
+from tenancy.models import TenantAwareModel
 
 SEMESTER_CODE_PATTERN = r'^\d{4}/[12]$'
 SEMESTER_CODE_MESSAGE = 'Informe o semestre no formato 2026/1.'
@@ -52,7 +54,7 @@ def taken_message(verbose_name):
     return f'Já existe {verbose_name} com este nome.'
 
 
-class NamedManager(models.Manager):
+class NamedManager(TenantManager):
     """Manager dos registros identificados pelo nome, sem diferenciar a caixa."""
 
     def resolve(self, name, **defaults):
@@ -70,7 +72,7 @@ class NamedManager(models.Manager):
             return record, True
 
 
-class NamedRecord(models.Model):
+class NamedRecord(TenantAwareModel):
     """A unicidade sem caixa é conferida no `clean()`, porque o nome é gravado como foi lido."""
 
     name = models.CharField('nome', max_length=200)
@@ -97,7 +99,7 @@ class NamedRecord(models.Model):
             raise ValidationError({'name': ValidationError(message, code='name_taken')})
 
 
-class SemesterManager(models.Manager):
+class SemesterManager(TenantManager):
     def resolve(self, code):
         """Devolve o semestre deste código, criando-o quando não existir."""
         normalized = (code or '').strip()
@@ -192,15 +194,13 @@ class SemesterInUse(ValidationError):
     """Recusa de mudança que deixaria aulas ou solicitações do semestre sem sentido."""
 
 
-class Semester(models.Model):
+class Semester(TenantAwareModel):
     """Período opcional: sem ele, a Grade mostra a semana típica."""
 
     code = models.CharField(
         'código',
         max_length=6,
-        unique=True,
         validators=[RegexValidator(SEMESTER_CODE_PATTERN, message=SEMESTER_CODE_MESSAGE)],
-        error_messages={'unique': 'Já existe um semestre com este código.'},
     )
     start_date = models.DateField('início', null=True, blank=True)
     end_date = models.DateField('fim', null=True, blank=True)
@@ -212,6 +212,10 @@ class Semester(models.Model):
         verbose_name_plural = 'semestres'
         ordering = ['-code']
         constraints = [
+            models.UniqueConstraint(
+                fields=['tenant', 'code'], name='semester_code_unique_per_tenant',
+                violation_error_message='Já existe um semestre com este código.',
+            ),
             models.CheckConstraint(
                 condition=(
                     models.Q(start_date__isnull=True, end_date__isnull=True)
@@ -459,7 +463,7 @@ def distinct_names(values, excluded=()):
 SPACE_STATUS_FILTERS = {'ativos': True, 'inativos': False}
 
 
-class SpaceQuerySet(models.QuerySet):
+class SpaceQuerySet(TenantQuerySet):
     def search(self, term='', status='', origin=''):
         """Aplica a busca pelo nome atual ou por outro nome e os filtros de situação e origem."""
         queryset = self
@@ -472,7 +476,7 @@ class SpaceQuerySet(models.QuerySet):
         return queryset
 
 
-class SpaceManager(models.Manager.from_queryset(SpaceQuerySet)):
+class SpaceManager(TenantManager.from_queryset(SpaceQuerySet)):
     """Operações do cadastro de espaços, cada uma com o próprio registro de auditoria no módulo `ESPACO`."""
 
     def named(self, name):
@@ -553,7 +557,7 @@ class Space(NamedRecord):
     class Meta(NamedRecord.Meta):
         verbose_name = 'espaço'
         verbose_name_plural = 'espaços'
-        constraints = [models.UniqueConstraint(Lower('name'), name='space_name_unique_ci')]
+        constraints = [models.UniqueConstraint('tenant', Lower('name'), name='space_name_unique_ci')]
 
     @property
     def other_names(self):
@@ -650,7 +654,7 @@ class Space(NamedRecord):
                 raise SpaceWithBookings(space.name) from error
 
 
-class SpaceName(models.Model):
+class SpaceName(TenantAwareModel):
     """Grafia que identifica um espaço: o nome atual ou um outro nome."""
 
     space = models.ForeignKey(Space, on_delete=models.CASCADE, related_name='names', verbose_name='espaço')
@@ -662,7 +666,7 @@ class SpaceName(models.Model):
         ordering = ['name']
         constraints = [
             models.UniqueConstraint(
-                Lower('name'), name='space_alias_unique_ci', violation_error_message=SPACE_NAME_TAKEN_MESSAGE,
+                'tenant', Lower('name'), name='space_alias_unique_ci', violation_error_message=SPACE_NAME_TAKEN_MESSAGE,
             ),
         ]
 
@@ -676,7 +680,7 @@ class Teacher(NamedRecord):
     class Meta(NamedRecord.Meta):
         verbose_name = 'docente'
         verbose_name_plural = 'docentes'
-        constraints = [models.UniqueConstraint(Lower('name'), name='teacher_name_unique_ci')]
+        constraints = [models.UniqueConstraint('tenant', Lower('name'), name='teacher_name_unique_ci')]
 
 
 class CourseInUse(ValidationError):
@@ -693,7 +697,7 @@ class CourseInUse(ValidationError):
         super().__init__(message, code='course_in_use')
 
 
-class CourseQuerySet(models.QuerySet):
+class CourseQuerySet(TenantQuerySet):
     def search(self, term='', stage=''):
         """Busca pelo nome e filtra pela etapa informada."""
         queryset = self
@@ -725,7 +729,7 @@ class Course(NamedRecord):
     class Meta(NamedRecord.Meta):
         verbose_name = 'curso'
         verbose_name_plural = 'cursos'
-        constraints = [models.UniqueConstraint(Lower('name'), name='course_name_unique_ci')]
+        constraints = [models.UniqueConstraint('tenant', Lower('name'), name='course_name_unique_ci')]
 
     @property
     def is_in_use(self):
@@ -794,7 +798,7 @@ def teacher_scope(queryset, user, scope_permission):
     return queryset.filter(offerings__assignments__teacher=teacher).distinct()
 
 
-class SubjectQuerySet(models.QuerySet):
+class SubjectQuerySet(TenantQuerySet):
     def visible_to(self, user):
         return teacher_scope(self, user, permissions.SUBJECT_ALL)
 
@@ -821,7 +825,7 @@ class Subject(NamedRecord):
     class Meta(NamedRecord.Meta):
         verbose_name = 'disciplina'
         verbose_name_plural = 'disciplinas'
-        constraints = [models.UniqueConstraint(Lower('name'), name='subject_name_unique_ci')]
+        constraints = [models.UniqueConstraint('tenant', Lower('name'), name='subject_name_unique_ci')]
 
     @property
     def description(self):
@@ -866,7 +870,7 @@ class Subject(NamedRecord):
                 raise AcademicRecordInUse(subject.description, 'excluir') from error
 
 
-class ClassGroupQuerySet(models.QuerySet):
+class ClassGroupQuerySet(TenantQuerySet):
     def visible_to(self, user):
         return teacher_scope(self, user, permissions.CLASS_GROUP_ALL)
 
@@ -880,7 +884,7 @@ class ClassGroupQuerySet(models.QuerySet):
         return queryset
 
 
-class ClassGroupManager(models.Manager.from_queryset(ClassGroupQuerySet)):
+class ClassGroupManager(TenantManager.from_queryset(ClassGroupQuerySet)):
     def register(self, course, label):
         """Cadastra a turma do curso pela tela de Turmas, com o registro de auditoria."""
         with transaction.atomic():
@@ -905,7 +909,7 @@ class ClassGroupManager(models.Manager.from_queryset(ClassGroupQuerySet)):
             return group, True
 
 
-class ClassGroup(models.Model):
+class ClassGroup(TenantAwareModel):
     """Turma de um curso, identificada pelo rótulo do cabeçalho da coluna da planilha."""
 
     course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name='class_groups', verbose_name='curso')
@@ -992,7 +996,7 @@ class ClassGroup(models.Model):
                 raise AcademicRecordInUse(group.description, 'excluir') from error
 
 
-class TimeSlotManager(models.Manager):
+class TimeSlotManager(TenantManager):
     def resolve(self, semester, start_time, end_time):
         """Devolve a faixa de horário deste semestre, criando-a quando não existir."""
         with transaction.atomic():
@@ -1005,7 +1009,7 @@ class TimeSlotManager(models.Manager):
             return slot, True
 
 
-class TimeSlot(models.Model):
+class TimeSlot(TenantAwareModel):
     """Faixa de horário de um semestre, com o início e o fim que a planilha traz."""
 
     semester = models.ForeignKey(
@@ -1059,7 +1063,7 @@ def teacher_names(teachers):
     return sorted(teacher.name for teacher in teachers)
 
 
-class AllocationManager(models.Manager):
+class AllocationManager(TenantManager):
     def apply(self, semester, class_group, subject, weekday, time_slot, space=None, teachers=(), versions=None):
         """Cria ou atualiza a alocação sem excluir nada; a versionada pelo sistema volta como `unchanged`."""
         teachers = list(teachers)
@@ -1091,7 +1095,7 @@ class AllocationManager(models.Manager):
                 exclude=['space', 'semester', 'class_group', 'subject', 'time_slot'], validate_constraints=False,
             )
             allocation.save()
-            allocation.teachers.add(*teachers)
+            allocation.set_teachers(teachers, new=True)
         changes = {
             'space': [None, space.name if space else None],
             'teachers': [None, names],
@@ -1471,7 +1475,7 @@ class RecurrenceChange:
         current.save(update_fields=['valid_until'])
         version.full_clean(exclude=['space'])
         version.save()
-        version.teachers.set(self.teachers)
+        version.set_teachers(self.teachers, new=True)
         ClassOffering.objects.record(version.semester, version.subject, version.class_group)
         moved_ids = [exception.pk for exception in self.moved]
         AllocationException.objects.filter(pk__in=moved_ids).update(allocation=version)
@@ -1562,7 +1566,7 @@ class RecurrenceCreation:
         version = self.version
         version.full_clean(exclude=['space'])
         version.save()
-        version.teachers.set(self.teachers)
+        version.set_teachers(self.teachers, new=True)
         ClassOffering.objects.record(version.semester, version.subject, version.class_group)
 
     def record(self, created_ids):
@@ -1777,7 +1781,7 @@ def manages(user, teacher_names):
     return user.username.casefold() in {name.casefold() for name in teacher_names}
 
 
-class Allocation(models.Model):
+class Allocation(TenantAwareModel):
     """Ocupação recorrente; alocações de mesmo espaço e horário são aula compartilhada, e não conflito."""
 
     semester = models.ForeignKey(
@@ -1792,7 +1796,9 @@ class Allocation(models.Model):
     space = models.ForeignKey(
         Space, on_delete=models.PROTECT, related_name='allocations', null=True, blank=True, verbose_name='espaço',
     )
-    teachers = models.ManyToManyField(Teacher, related_name='allocations', blank=True, verbose_name='docentes')
+    teachers = models.ManyToManyField(
+        Teacher, through='AllocationTeacher', related_name='allocations', blank=True, verbose_name='docentes',
+    )
     weekday = models.CharField('dia da semana', max_length=8, choices=Weekday.choices)
     time_slot = models.ForeignKey(
         TimeSlot, on_delete=models.PROTECT, related_name='allocations', verbose_name='faixa de horário',
@@ -1872,9 +1878,25 @@ class Allocation(models.Model):
                 self.space = space
                 self.save(update_fields=['space'])
             if 'teachers' in changes:
-                self.teachers.set(teachers)
+                self.set_teachers(teachers)
                 public_cache.invalidate_on_commit()
         return 'update', changes
+
+    def set_teachers(self, teachers, new=False):
+        """Grava os docentes da aula pela tabela da relação, com as instâncias já carregadas.
+
+        O `teachers.set` monta as linhas só com os identificadores, e a conferência de campus consultaria o
+        banco por aula e por docente. `new` dispensa a leitura dos docentes atuais da aula recém-gravada.
+        """
+        teachers = {teacher.pk: teacher for teacher in teachers}
+        links = AllocationTeacher.objects.filter(allocation=self)
+        current = set() if new else set(links.values_list('teacher_id', flat=True))
+        if current - set(teachers):
+            links.exclude(teacher_id__in=teachers).delete()
+        AllocationTeacher.objects.bulk_create(
+            AllocationTeacher(allocation=self, teacher=teacher) for pk, teacher in teachers.items() if pk not in current
+        )
+        getattr(self, '_prefetched_objects_cache', {}).pop('teachers', None)
 
     def audit_values(self):
         """Identificação da alocação para o registro de auditoria, em valores canônicos."""
@@ -1892,7 +1914,27 @@ class Allocation(models.Model):
         }
 
 
-class ClassOfferingManager(models.Manager):
+class AllocationTeacher(TenantAwareModel):
+    """Docente de uma aula, com o campus para que `teachers.add` e `teachers.set` passem pelas conferências.
+
+    Ocupa a tabela da relação automática que substituiu, com as mesmas colunas e a mesma unicidade.
+    """
+
+    allocation = models.ForeignKey(Allocation, on_delete=models.CASCADE, verbose_name='aula')
+    teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, verbose_name='docente')
+
+    class Meta:
+        db_table = 'schedule_allocation_teachers'
+        verbose_name = 'docente da aula'
+        verbose_name_plural = 'docentes das aulas'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['allocation', 'teacher'], name='schedule_allocation_teac_allocation_id_teacher_id_2917948b_uniq',
+            ),
+        ]
+
+
+class ClassOfferingManager(TenantManager):
     def record(self, semester, subject, class_group):
         """Cria a oferta quando falta e sincroniza os docentes com as alocações atuais."""
         with transaction.atomic():
@@ -1924,7 +1966,7 @@ class ClassOfferingManager(models.Manager):
             return offerings
 
 
-class ClassOffering(models.Model):
+class ClassOffering(TenantAwareModel):
     """Oferta de uma disciplina para uma turma num semestre, nunca excluída automaticamente."""
 
     semester = models.ForeignKey(
@@ -1999,7 +2041,7 @@ def sync_offerings(semester_id, offerings):
     public_cache.invalidate_on_commit()
 
 
-class TeachingAssignmentQuerySet(models.QuerySet):
+class TeachingAssignmentQuerySet(TenantQuerySet):
     def available(self, semester, teacher=None, subject=None, class_group=None):
         """Vínculos atuais de docente, disciplina e turma do semestre, numa consulta."""
         queryset = self.filter(is_current=True, offering__semester=semester)
@@ -2016,7 +2058,7 @@ class TeachingAssignmentQuerySet(models.QuerySet):
         return self.available(semester, teacher, subject, class_group).exists()
 
 
-class TeachingAssignment(models.Model):
+class TeachingAssignment(TenantAwareModel):
     """Vínculo de docente com a oferta; `is_current=False` é histórico, e não responsabilidade pela disciplina."""
 
     offering = models.ForeignKey(
@@ -2027,7 +2069,7 @@ class TeachingAssignment(models.Model):
     )
     is_current = models.BooleanField('atual', default=True)
 
-    objects = TeachingAssignmentQuerySet.as_manager()
+    objects = TenantManager.from_queryset(TeachingAssignmentQuerySet)()
 
     class Meta:
         verbose_name = 'docente da oferta'
@@ -2046,7 +2088,7 @@ class TeachingAssignment(models.Model):
         return f'{self.teacher} {self.offering}'
 
 
-class AllocationExceptionManager(models.Manager):
+class AllocationExceptionManager(TenantManager):
     def cancelled(self, allocation_ids, start_date, end_date):
         """Pares (alocação, data) cancelados no intervalo, o filtro único das telas de ocupação."""
         allocation_ids = list(allocation_ids)
@@ -2102,7 +2144,7 @@ class AllocationExceptionManager(models.Manager):
             return created
 
 
-class AllocationException(models.Model):
+class AllocationException(TenantAwareModel):
     """Cancelamento de uma ocorrência; sobrevive à reimportação porque a alocação é reaproveitada."""
 
     class Kind(models.TextChoices):
@@ -2147,7 +2189,7 @@ def decision_values(decision):
     }
 
 
-class SpaceDecisionManager(models.Manager):
+class SpaceDecisionManager(TenantManager):
     """Decisões de espaço aplicadas só na confirmação, sem tocar o cadastro de espaços."""
 
     def locked_import(self, importation):
@@ -2229,7 +2271,7 @@ class SpaceDecisionManager(models.Manager):
             decision.delete()
 
 
-class SpaceDecision(models.Model):
+class SpaceDecision(TenantAwareModel):
     """Decisão sobre um nome encontrado, aplicada só na confirmação."""
 
     class Kind(models.TextChoices):

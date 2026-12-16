@@ -1,4 +1,7 @@
-"""Worker das importações; o log leva só a classe da exceção, que pode conter valores das linhas."""
+"""Worker das importações; o log leva só a classe da exceção, que pode conter valores das linhas.
+
+A fila é lida em todos os campi, e cada operação é executada no campus da importação.
+"""
 
 import logging
 
@@ -10,6 +13,7 @@ from audit import catalog
 from audit.context import Actor, acting_as
 from imports.models import Import
 from imports.registry import get_definition
+from tenancy.context import platform_scope, tenant_context
 
 logger = logging.getLogger('imports')
 
@@ -21,21 +25,28 @@ def locked_pending(pk):
 def reserve():
     """Reserva a próxima operação vencida, encerrando sem executar as esgotadas e as sem definição."""
     with transaction.atomic():
-        importation = Import.objects.due().select_for_update(skip_locked=True).first()
+        with platform_scope('Worker das importações: leitura da fila'):
+            importation = Import.all_tenants.due().select_for_update(skip_locked=True).first()
         if importation is None:
             return None
-        definition = get_definition(importation.kind)
-        if definition is None:
-            importation.attempts = settings.IMPORT_MAX_ATTEMPTS
-            importation.register_failure(LookupError(f'Tipo de importação sem definição registrada: {importation.kind}.'))
-        if importation.is_exhausted:
-            importation.exhaust(definition)
-            logger.error(
-                'Importação %s esgotou as tentativas: %s', importation.pk,
-                error_class(importation.last_error) or 'queda do processo',
-            )
-            return importation, None
-        importation.reserve()
+        with tenant_context(importation.tenant):
+            return reserve_in_tenant(importation)
+
+
+def reserve_in_tenant(importation):
+    """Encerra a operação esgotada ou sem definição, ou reserva a operação para executar."""
+    definition = get_definition(importation.kind)
+    if definition is None:
+        importation.attempts = settings.IMPORT_MAX_ATTEMPTS
+        importation.register_failure(LookupError(f'Tipo de importação sem definição registrada: {importation.kind}.'))
+    if importation.is_exhausted:
+        importation.exhaust(definition)
+        logger.error(
+            'Importação %s esgotou as tentativas: %s', importation.pk,
+            error_class(importation.last_error) or 'queda do processo',
+        )
+        return importation, None
+    importation.reserve()
     return importation, definition
 
 
@@ -96,5 +107,6 @@ def process_next():
         return False
     importation, definition = reserved
     if definition is not None:
-        execute(importation, definition)
+        with tenant_context(importation.tenant):
+            execute(importation, definition)
     return True

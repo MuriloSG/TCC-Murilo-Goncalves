@@ -8,7 +8,8 @@ Constraints e índices que o diagrama não representa, com o SQL que o Django ex
 |---|---|---|
 | `accounts_permission` | `permission_code_format` | `ALTER TABLE "accounts_permission" ADD CONSTRAINT "permission_code_format" CHECK ("code"::text ~ E'^[A-Z]+(_[A-Z]+)*\\.[A-Z]+(_[A-Z]+)*$')` |
 | `accounts_role` | `role_code_format` | `ALTER TABLE "accounts_role" ADD CONSTRAINT "role_code_format" CHECK ("code"::text ~ '^[A-Z]+(_[A-Z]+)*$')` |
-| `accounts_role` | `role_name_unique_ci` | `CREATE UNIQUE INDEX "role_name_unique_ci" ON "accounts_role" ((LOWER("name")))` |
+| `accounts_role` | `role_code_unique_per_tenant` | `ALTER TABLE "accounts_role" ADD CONSTRAINT "role_code_unique_per_tenant" UNIQUE ("tenant_id", "code")` |
+| `accounts_role` | `role_name_unique_ci` | `CREATE UNIQUE INDEX "role_name_unique_ci" ON "accounts_role" ("tenant_id", (LOWER("name")))` |
 | `accounts_rolepermission` | `role_permission_unique` | `ALTER TABLE "accounts_rolepermission" ADD CONSTRAINT "role_permission_unique" UNIQUE ("role_id", "permission_id")` |
 | `accounts_user` | `user_email_unique_ci` | `CREATE UNIQUE INDEX "user_email_unique_ci" ON "accounts_user" ((LOWER("email")))` |
 | `accounts_user` | `user_username_unique_ci` | `CREATE UNIQUE INDEX "user_username_unique_ci" ON "accounts_user" ((LOWER("username")))` |
@@ -35,18 +36,22 @@ Constraints e índices que o diagrama não representa, com o SQL que o Django ex
 | `schedule_allocation` | `allocation_space_idx` | `CREATE INDEX "allocation_space_idx" ON "schedule_allocation" ("semester_id", "space_id", "weekday")` |
 | `schedule_allocation` | `allocation_slot_idx` | `CREATE INDEX "allocation_slot_idx" ON "schedule_allocation" ("semester_id", "weekday", "time_slot_id")` |
 | `schedule_allocation` | `allocation_group_idx` | `CREATE INDEX "allocation_group_idx" ON "schedule_allocation" ("semester_id", "class_group_id")` |
+| `schedule_allocation_teachers` | `schedule_allocation_teac_allocation_id_teacher_id_2917948b_uniq` | `ALTER TABLE "schedule_allocation_teachers" ADD CONSTRAINT "schedule_allocation_teac_allocation_id_teacher_id_2917948b_uniq" UNIQUE ("allocation_id", "teacher_id")` |
 | `schedule_allocationexception` | `allocation_exception_unique` | `ALTER TABLE "schedule_allocationexception" ADD CONSTRAINT "allocation_exception_unique" UNIQUE ("allocation_id", "date")` |
 | `schedule_classgroup` | `class_group_label_unique_ci` | `CREATE UNIQUE INDEX "class_group_label_unique_ci" ON "schedule_classgroup" ("course_id", (LOWER("label")))` |
 | `schedule_classoffering` | `class_offering_unique` | `ALTER TABLE "schedule_classoffering" ADD CONSTRAINT "class_offering_unique" UNIQUE ("semester_id", "subject_id", "class_group_id")` |
 | `schedule_classoffering` | `class_offering_group_idx` | `CREATE INDEX "class_offering_group_idx" ON "schedule_classoffering" ("semester_id", "class_group_id")` |
-| `schedule_course` | `course_name_unique_ci` | `CREATE UNIQUE INDEX "course_name_unique_ci" ON "schedule_course" ((LOWER("name")))` |
+| `schedule_course` | `course_name_unique_ci` | `CREATE UNIQUE INDEX "course_name_unique_ci" ON "schedule_course" ("tenant_id", (LOWER("name")))` |
+| `schedule_semester` | `semester_code_unique_per_tenant` | `ALTER TABLE "schedule_semester" ADD CONSTRAINT "semester_code_unique_per_tenant" UNIQUE ("tenant_id", "code")` |
 | `schedule_semester` | `semester_period_valid` | `ALTER TABLE "schedule_semester" ADD CONSTRAINT "semester_period_valid" CHECK ((("end_date" IS NULL AND "start_date" IS NULL) OR ("end_date" IS NOT NULL AND "start_date" IS NOT NULL AND "start_date" <= ("end_date"))))` |
-| `schedule_space` | `space_name_unique_ci` | `CREATE UNIQUE INDEX "space_name_unique_ci" ON "schedule_space" ((LOWER("name")))` |
+| `schedule_space` | `space_name_unique_ci` | `CREATE UNIQUE INDEX "space_name_unique_ci" ON "schedule_space" ("tenant_id", (LOWER("name")))` |
 | `schedule_spacedecision` | `space_decision_unique_ci` | `CREATE UNIQUE INDEX "space_decision_unique_ci" ON "schedule_spacedecision" ("importation_id", (LOWER("found_name")))` |
-| `schedule_spacename` | `space_alias_unique_ci` | `CREATE UNIQUE INDEX "space_alias_unique_ci" ON "schedule_spacename" ((LOWER("name")))` |
-| `schedule_subject` | `subject_name_unique_ci` | `CREATE UNIQUE INDEX "subject_name_unique_ci" ON "schedule_subject" ((LOWER("name")))` |
-| `schedule_teacher` | `teacher_name_unique_ci` | `CREATE UNIQUE INDEX "teacher_name_unique_ci" ON "schedule_teacher" ((LOWER("name")))` |
+| `schedule_spacename` | `space_alias_unique_ci` | `CREATE UNIQUE INDEX "space_alias_unique_ci" ON "schedule_spacename" ("tenant_id", (LOWER("name")))` |
+| `schedule_subject` | `subject_name_unique_ci` | `CREATE UNIQUE INDEX "subject_name_unique_ci" ON "schedule_subject" ("tenant_id", (LOWER("name")))` |
+| `schedule_teacher` | `teacher_name_unique_ci` | `CREATE UNIQUE INDEX "teacher_name_unique_ci" ON "schedule_teacher" ("tenant_id", (LOWER("name")))` |
 | `schedule_teachingassignment` | `teaching_assignment_unique` | `ALTER TABLE "schedule_teachingassignment" ADD CONSTRAINT "teaching_assignment_unique" UNIQUE ("offering_id", "teacher_id")` |
 | `schedule_teachingassignment` | `assignment_teacher_idx` | `CREATE INDEX "assignment_teacher_idx" ON "schedule_teachingassignment" ("teacher_id", "offering_id")` |
 | `schedule_timeslot` | `time_slot_unique` | `ALTER TABLE "schedule_timeslot" ADD CONSTRAINT "time_slot_unique" UNIQUE ("semester_id", "start_time", "end_time")` |
 | `schedule_timeslot` | `time_slot_start_before_end` | `ALTER TABLE "schedule_timeslot" ADD CONSTRAINT "time_slot_start_before_end" CHECK ("start_time" < ("end_time"))` |
+| `system_settings_systemsetting` | `system_setting_unique` | `ALTER TABLE "system_settings_systemsetting" ADD CONSTRAINT "system_setting_unique" UNIQUE NULLS NOT DISTINCT ("tenant_id", "kind")` |
+| `system_settings_systemsetting` | `system_setting_tenant_by_kind` | `ALTER TABLE "system_settings_systemsetting" ADD CONSTRAINT "system_setting_tenant_by_kind" CHECK ((("kind" = 'geral' AND "tenant_id" IS NOT NULL) OR ("kind" = 'smtp' AND "tenant_id" IS NULL)))` |

@@ -6,14 +6,19 @@ from django.db.models import F
 from django.test import TestCase
 
 from config.testing import IsolatedCasesMixin
-from tenancy.context import current_tenant, platform_scope, platform_scope_reason, tenant_context
+from tenancy.context import current_tenant, platform_scope, platform_scope_reason, tenant_context, without_tenant
 from tenancy.exceptions import CrossTenantReference, CrossTenantWrite, PlatformScopeRequired, TenantContextMissing
 from tenancy.models import Tenant
 from tenancy.tests.models import MODULE_LEVEL_ROOMS, Building, Room, create_tables
 
 
 class TenantDataTestCase(IsolatedCasesMixin, TestCase):
-    """Dois campi com um prédio e uma sala cada."""
+    """Dois campi com um prédio e uma sala cada; a classe roda fora do campus que o runner abre."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.enterClassContext(without_tenant())
+        super().setUpClass()
 
     @classmethod
     def setUpTestData(cls):

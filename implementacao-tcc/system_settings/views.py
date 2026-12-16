@@ -16,7 +16,7 @@ from system_settings.models import Security, SystemSetting
 
 
 def stored_smtp():
-    return SystemSetting.objects.filter(kind=SystemSetting.Kind.SMTP).first()
+    return SystemSetting.objects.smtp_setting().first()
 
 
 class SmtpDetailView(TemplateView):
@@ -83,7 +83,7 @@ class SmtpClearView(ConfirmedActionView):
 
     def setup(self, request, *args, **kwargs):
         super(ConfirmedActionView, self).setup(request, *args, **kwargs)
-        self.target = get_object_or_404(SystemSetting, kind=SystemSetting.Kind.SMTP)
+        self.target = get_object_or_404(SystemSetting.objects.smtp_setting())
 
     def perform(self):
         SystemSetting.objects.clear_smtp()

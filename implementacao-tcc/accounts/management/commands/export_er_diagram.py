@@ -433,13 +433,21 @@ def cardinalities(field):
 
 
 def physical_layout(models):
-    """Posiciona as tabelas em `PHYSICAL_COLUMNS` e calcula o traçado de cada linha de chave estrangeira."""
+    """Posiciona as tabelas em `PHYSICAL_COLUMNS` e calcula o traçado de cada linha de chave estrangeira.
+
+    Só são desenhadas as ligações entre tabelas do diagrama. A coluna `tenant_id`, presente nas tabelas de
+    campus, aparece como FK, mas a ligação com `tenancy_tenant` não é traçada: ela uniria quase todas as
+    tabelas à mesma caixa sem informar nada além da própria coluna.
+    """
     tables = {model._meta.db_table: Table(model) for model in models}
     laid_out = [name for column in PHYSICAL_COLUMNS for name in column]
     missing, extra = set(tables) - set(laid_out), set(laid_out) - set(tables)
     if missing or extra:
         raise CommandError(f'Atualize PHYSICAL_COLUMNS. Faltam: {sorted(missing)}. Sobram: {sorted(extra)}.')
-    keys = [(model, field) for model in models for field in foreign_keys(model)]
+    keys = [
+        (model, field) for model in models for field in foreign_keys(model)
+        if field.related_model._meta.db_table in tables
+    ]
     fks = [
         (model._meta.db_table, tables[model._meta.db_table].fields.index(field), field.related_model._meta.db_table, field.column)
         for model, field in keys

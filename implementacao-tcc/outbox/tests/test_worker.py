@@ -11,7 +11,7 @@ from django.core.mail import EmailMessage, get_connection
 from django.core.management import call_command
 from django.db import connection, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
-from config.testing import IsolatedCasesMixin
+from config.testing import IsolatedCasesMixin, context_thread
 from django.utils import timezone
 
 import outbox
@@ -174,7 +174,7 @@ class ConcurrencyTests(TransactionTestCase):
             finally:
                 connection.close()
 
-        thread = threading.Thread(target=hold_lock)
+        thread = context_thread(hold_lock)
         thread.start()
         locked.wait(10)
         try:

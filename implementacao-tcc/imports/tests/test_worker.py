@@ -10,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
-from config.testing import IsolatedCasesMixin
+from config.testing import IsolatedCasesMixin, context_thread
 from django.utils import timezone
 
 from accounts.models import User
@@ -266,7 +266,7 @@ class ConcurrencyTests(TransactionTestCase):
             finally:
                 connection.close()
 
-        thread = threading.Thread(target=hold)
+        thread = context_thread(hold)
         thread.start()
         locked.wait(5)
         return thread, release

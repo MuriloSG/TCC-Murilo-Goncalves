@@ -23,6 +23,8 @@ from audit.models import AuditLog
 from notices.events import announce
 from notices.realtime import close_connections
 from outbox.models import OutboxEntry
+from tenancy.managers import TenantManager
+from tenancy.models import TenantAwareModel
 
 ROLE_CODE_PATTERN = r'^[A-Z]+(_[A-Z]+)*$'
 PERMISSION_CODE_PATTERN = r'^[A-Z]+(_[A-Z]+)*\.[A-Z]+(_[A-Z]+)*$'
@@ -555,7 +557,7 @@ class User(AbstractBaseUser):
             raise
 
 
-class RoleManager(models.Manager):
+class RoleManager(TenantManager):
     def create_role(self, code, name, description='', permissions=()):
         role = self.model(
             code=code or '',
@@ -583,11 +585,10 @@ class RoleManager(models.Manager):
         return role
 
 
-class Role(models.Model):
+class Role(TenantAwareModel):
     code = models.CharField(
         'código',
         max_length=50,
-        unique=True,
         validators=[
             RegexValidator(
                 ROLE_CODE_PATTERN,
@@ -614,6 +615,11 @@ class Role(models.Model):
                 violation_error_message='Código de perfil fora do formato.',
             ),
             models.UniqueConstraint(
+                fields=['tenant', 'code'], name='role_code_unique_per_tenant',
+                violation_error_message='Já existe um perfil com este código.',
+            ),
+            models.UniqueConstraint(
+                'tenant',
                 Lower('name'),
                 name='role_name_unique_ci',
                 violation_error_message='Já existe um perfil com este nome.',
@@ -753,7 +759,7 @@ class UserRole(models.Model):
         return f'{self.user} → {self.role}'
 
 
-class RolePermission(models.Model):
+class RolePermission(TenantAwareModel):
     role = models.ForeignKey(
         Role,
         on_delete=models.CASCADE,

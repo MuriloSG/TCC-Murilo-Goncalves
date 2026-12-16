@@ -5,7 +5,7 @@ from django.db import connection, transaction
 from accounts.utils import require_safe_database
 from schedule import public_cache
 
-KEPT_APPS = {'accounts', 'account', 'auth', 'contenttypes', 'sessions'}
+KEPT_APPS = {'accounts', 'account', 'auth', 'contenttypes', 'sessions', 'tenancy'}
 
 
 class Command(BaseCommand):

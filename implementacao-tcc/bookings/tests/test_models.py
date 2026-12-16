@@ -7,7 +7,7 @@ from unittest import mock
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, TransactionTestCase
-from config.testing import IsolatedCasesMixin
+from config.testing import IsolatedCasesMixin, context_thread
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -576,7 +576,7 @@ class ConcurrentApprovalTests(TransactionTestCase):
             finally:
                 connection.close()
 
-        threads = [threading.Thread(target=approve, args=(request,)) for request in (first, second)]
+        threads = [context_thread(approve, request) for request in (first, second)]
         for thread in threads:
             thread.start()
         for thread in threads:

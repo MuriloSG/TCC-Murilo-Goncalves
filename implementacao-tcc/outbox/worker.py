@@ -1,6 +1,7 @@
 """Envio com skip_locked, entregue pelo menos uma vez; sem SMTP válido, o lote não consome tentativas."""
 
 import logging
+from contextlib import nullcontext
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -10,6 +11,7 @@ from audit.models import AuditLog
 from outbox.handlers import get_handler
 from outbox.models import OutboxEntry
 from system_settings.models import SystemSetting
+from tenancy.context import tenant_context
 
 logger = logging.getLogger('outbox')
 
@@ -37,6 +39,11 @@ def load_smtp():
     if smtp is None:
         raise SmtpUnavailable('O servidor de e-mail não está configurado.')
     return smtp
+
+
+def entry_context(entry):
+    """Campus do envio, em que o tratador monta o e-mail; o envio da plataforma roda sem campus."""
+    return tenant_context(entry.tenant) if entry.tenant_id else nullcontext()
 
 
 def process(entry, smtp, connection):
@@ -80,7 +87,8 @@ def process_next(smtp=None, connection=None):
         entry = OutboxEntry.objects.due().select_for_update(skip_locked=True).first()
         if entry is None:
             return False
-        process(entry, smtp, connection)
+        with entry_context(entry):
+            process(entry, smtp, connection)
     return True
 
 

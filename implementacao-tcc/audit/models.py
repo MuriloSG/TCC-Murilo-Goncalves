@@ -5,6 +5,8 @@ from django.db import models
 
 from audit import catalog
 from audit.context import current_actor
+from tenancy.context import current_tenant, platform_scope_reason
+from tenancy.expressions import CurrentTenantId
 
 SENSITIVE_PARTS = ('senha', 'password', 'token', 'secret', 'chave', 'hash', 'key')
 
@@ -74,13 +76,29 @@ class AuditLogQuerySet(models.QuerySet):
 
 
 def audit_enabled():
-    """Lê a configuração geral na hora; importa aqui porque as configurações também gravam auditoria."""
+    """Lê a configuração geral do campus na hora; fora de campus, a auditoria da plataforma está sempre ligada.
+
+    Importa aqui porque as configurações também gravam auditoria.
+    """
     from system_settings.models import SystemSetting
 
+    if current_tenant() is None:
+        return True
     return SystemSetting.objects.general().audit_enabled
 
 
 class AuditLogManager(models.Manager.from_queryset(AuditLogQuerySet)):
+    """Registros do campus corrente; todos os registros, inclusive os da plataforma, só em `platform_scope`.
+
+    Sem campus e fora de `platform_scope`, a consulta lança `TenantContextMissing`, como nos models de campus.
+    """
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if current_tenant() is None and platform_scope_reason() is not None:
+            return queryset
+        return queryset.filter(tenant_id=CurrentTenantId())
+
     def record(self, action, resource, resource_id=None, old_values=None, new_values=None, metadata=None):
         """Grava a ação com o ator do contexto e devolve o registro, ou None com a auditoria desligada."""
         if action not in catalog.ACTION_LABELS:
@@ -92,6 +110,7 @@ class AuditLogManager(models.Manager.from_queryset(AuditLogQuerySet)):
         actor = current_actor()
         user = actor.user if getattr(actor.user, 'pk', None) else None
         return self.create(
+            tenant=current_tenant(),
             user=user,
             action=action,
             resource=resource,
@@ -120,8 +139,15 @@ class AuditLogManager(models.Manager.from_queryset(AuditLogQuerySet)):
 
 
 class AuditLog(models.Model):
-    """Ação registrada: quem fez, o que fez, sobre o quê, quando e de onde."""
+    """Ação registrada: quem fez, o que fez, sobre o quê, quando e de onde.
 
+    Sem campus, o registro é da plataforma, como o cadastro do superadmin pela linha de comando.
+    """
+
+    tenant = models.ForeignKey(
+        'tenancy.Tenant', on_delete=models.PROTECT, related_name='+', null=True, blank=True, editable=False,
+        verbose_name='campus',
+    )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,

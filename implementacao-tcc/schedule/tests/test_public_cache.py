@@ -408,7 +408,7 @@ class BulkWriteScanTests(SimpleTestCase):
     APPS = ('accounts', 'audit', 'bookings', 'imports', 'notices', 'outbox', 'panel', 'reports', 'schedule', 'system_settings', 'ui')
     MODELS = (
         'Semester', 'Allocation', 'AllocationException', 'TimeSlot', 'Space', 'Teacher', 'Course', 'Subject',
-        'ClassGroup', 'ClassOffering', 'TeachingAssignment', 'Booking', 'BookingRequest', 'User',
+        'ClassGroup', 'ClassOffering', 'TeachingAssignment', 'Booking', 'BookingRequest', 'User', 'AllocationTeacher',
     )
     MODEL_FILES = ('schedule/models.py', 'bookings/models.py', 'accounts/models.py')
     WRITE = re.compile(r'bulk_create\(|bulk_update\(|\.update\(|cursor\(|teachers\.(set|add|remove|clear)\(')
@@ -423,9 +423,7 @@ class BulkWriteScanTests(SimpleTestCase):
         ('schedule/models.py', 'TeachingAssignment.objects.bulk_create('),
         ('schedule/models.py', 'TeachingAssignment.objects.filter(pk__in=current).update(is_current=True)'),
         ('schedule/models.py', 'TeachingAssignment.objects.filter(pk__in=former).update(is_current=False)'),
-        ('schedule/models.py', 'allocation.teachers.add(*teachers)'),
-        ('schedule/models.py', 'version.teachers.set(self.teachers)'),
-        ('schedule/models.py', 'self.teachers.set(teachers)'),
+        ('schedule/models.py', 'AllocationTeacher.objects.bulk_create('),
     }
 
     def found(self):

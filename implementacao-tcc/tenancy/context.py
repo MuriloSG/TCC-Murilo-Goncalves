@@ -49,12 +49,25 @@ def tenant_context(tenant):
 
 
 @contextmanager
+def without_tenant():
+    """Executa o bloco sem campus, como os testes que conferem a recusa fora de campus."""
+    token = _tenant.set(None)
+    try:
+        yield
+    finally:
+        _tenant.reset(token)
+
+
+@contextmanager
 def platform_scope(reason):
-    """Libera `Model.all_tenants`, o acesso sem filtro de campus, só com um motivo registrado no log."""
+    """Libera `Model.all_tenants`, o acesso sem filtro de campus, só com um motivo, registrado no log.
+
+    O registro é de nível DEBUG porque os workers abrem o bloco a cada leitura da fila.
+    """
     reason = (reason or '').strip()
     if not reason:
         raise ValueError('platform_scope exige o motivo do acesso a todos os campi.')
-    logger.info('PLATFORM SCOPE %s', reason)
+    logger.debug('PLATFORM SCOPE %s', reason)
     token = _platform_reason.set(reason)
     try:
         yield

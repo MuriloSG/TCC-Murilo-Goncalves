@@ -75,6 +75,14 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F3. Models tenant-aware, migrations e Salinas
 
+- **Situação:** **concluída em 16/12/2026.** Diferenças em relação ao previsto:
+  - as migrations ficaram em duas por app (`*_tenant_add`: coluna nula e preenchimento com Salinas por `tenancy.backfill.fill_tenant`; `*_tenant_required`: `NOT NULL` e unicidades por campus), testadas com reversão numa cópia da base de desenvolvimento;
+  - a suíte roda dentro do Campus Salinas, aberto uma vez pelo `config.test_runner.TestRunner`, em vez de um `TenantTestMixin` por classe; teste sem campus usa `tenancy.context.without_tenant`, e thread de teste usa `config.testing.context_thread`;
+  - os workers de importação e de e-mail já executam cada item no campus dele (previsto para a F5), para os processos continuarem funcionando entre as fases;
+  - os docentes da aula são gravados por `Allocation.set_teachers`, com as instâncias carregadas, porque `teachers.set`/`add` montam as linhas só com identificadores e a conferência de campus custaria duas consultas por linha importada;
+  - a unicidade `(campus, campo)` aparece no erro do campo no formulário, como antes com `unique=True`;
+  - os índices com `tenant` à frente (seção 4.4 da [herança](tenant-e-heranca-de-models.md#44-constraints-e-índices)) ficaram para a F9: a FK já cria o índice de `tenant_id`, e só há um campus;
+  - no DER físico, a coluna `tenant_id` aparece em cada tabela de campus, sem a ligação com `tenancy_tenant`.
 - **Objetivo:** todos os models de campus com `tenant`, filtrados e com unicidades por campus; Salinas criado e dados preenchidos.
 - **Alterações:** herança em `NamedRecord` e nos models da [classificação](tenant-e-heranca-de-models.md#31-pertencentes-a-um-campus); bases de managers/querysets; `AllocationTeacher`; `AuditLog`, `OutboxEntry`, `SystemSetting` especiais; migrations 1–4 e 6 da [migração](migracao-campus-salinas.md#2-ordem-das-migrations); `Role` por campus.
 - **Apps:** `schedule`, `bookings`, `imports`, `notices`, `audit`, `outbox`, `system_settings`, `accounts` (só `Role`/`RolePermission`).

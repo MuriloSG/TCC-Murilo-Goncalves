@@ -5,7 +5,7 @@ from django.test.client import RequestFactory
 
 from config.testing import IsolatedCasesMixin
 from tenancy.checks import deployment_settings
-from tenancy.context import current_tenant
+from tenancy.context import current_tenant, without_tenant
 from tenancy.middleware import TenantMiddleware
 from tenancy.models import Tenant
 
@@ -17,6 +17,11 @@ def run(host, **extra):
 
 
 class TenantMiddlewareTests(IsolatedCasesMixin, TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.enterClassContext(without_tenant())
+        super().setUpClass()
+
     @classmethod
     def setUpTestData(cls):
         cls.salinas = Tenant.objects.get(slug='salinas')

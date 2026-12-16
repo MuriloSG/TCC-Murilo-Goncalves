@@ -6,7 +6,7 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TestCase, TransactionTestCase, override_settings
-from config.testing import IsolatedCasesMixin
+from config.testing import IsolatedCasesMixin, context_thread
 
 import imports
 from accounts.models import User
@@ -248,7 +248,7 @@ class ConcurrentConfirmTests(TransactionTestCase):
             finally:
                 connection.close()
 
-        threads = [threading.Thread(target=request) for _ in range(2)]
+        threads = [context_thread(request) for _ in range(2)]
         for thread in threads:
             thread.start()
         for thread in threads:

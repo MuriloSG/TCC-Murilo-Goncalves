@@ -1,5 +1,7 @@
-"""Auxiliar dos testes que juntam variações de um caso com `subTest`."""
+"""Auxiliares dos testes: variações de um caso com `subTest` e threads que herdam o campus corrente."""
 
+import contextvars
+import threading
 from contextlib import contextmanager
 
 from django.core import mail
@@ -25,3 +27,11 @@ class IsolatedCasesMixin:
                 yield
             finally:
                 transaction.savepoint_rollback(savepoint)
+
+
+def context_thread(target, *args):
+    """Thread que roda numa cópia do contexto de quem a cria, com o mesmo campus corrente.
+
+    `threading.Thread` começa com o contexto vazio, como um worker antes de abrir o campus.
+    """
+    return threading.Thread(target=contextvars.copy_context().run, args=(target, *args))

@@ -20,6 +20,8 @@ from bookings.occupancy import conflict_message, find_conflict
 from notices.events import announce
 from schedule.models import Space, TeachingAssignment
 from system_settings.models import SystemSetting
+from tenancy.managers import TenantManager
+from tenancy.models import TenantAwareModel
 
 DESCRIPTION_MAX_LENGTH = 500
 REASON_MAX_LENGTH = 500
@@ -155,7 +157,7 @@ def check_weekday(day, field='date'):
         raise ValidationError({field: ValidationError(WEEKEND_MESSAGE, code='weekend')})
 
 
-class BookingRequestManager(models.Manager):
+class BookingRequestManager(TenantManager):
     def prepare(
         self, user, space, day, start, end, description, student_count=None, semester=None, assignment=None,
         requester=None, course=None, subject=None,
@@ -218,7 +220,7 @@ class BookingRequestManager(models.Manager):
         return request
 
 
-class BookingRequest(models.Model):
+class BookingRequest(TenantAwareModel):
     """Os campos originais nunca mudam; a alternativa fica em `suggested_*`, e `created_by` só no pedido em nome de outro."""
 
     class Status(models.TextChoices):
@@ -539,7 +541,7 @@ def slot_text(day, start, end):
     return f'{date_format(day, "SHORT_DATE_FORMAT")}, das {start:%H:%M} às {end:%H:%M}'
 
 
-class BookingManager(models.Manager):
+class BookingManager(TenantManager):
     def book(self, request, space, day, start, end, approved_by):
         """Cria o agendamento da solicitação aprovada; a restrição do banco é a garantia final."""
         try:
@@ -565,7 +567,7 @@ class BookingManager(models.Manager):
         return booking
 
 
-class Booking(models.Model):
+class Booking(TenantAwareModel):
     """Uso eventual aprovado de um espaço, avulso, não recorrente, numa única data."""
 
     request = models.OneToOneField(

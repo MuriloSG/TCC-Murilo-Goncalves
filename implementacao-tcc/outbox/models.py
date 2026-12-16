@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from tenancy.context import current_tenant
+
 ERROR_MAX_LENGTH = 500
 
 
@@ -20,12 +22,21 @@ class OutboxEntryQuerySet(models.QuerySet):
         ).order_by('next_attempt_at', 'pk')
 
     def enqueue(self, kind, reference):
-        """Registra o envio sem duplicar um pendente do mesmo tipo e referência, pelo índice único parcial."""
-        self.bulk_create([self.model(kind=kind, reference=str(reference))], ignore_conflicts=True)
+        """Registra o envio no campus corrente sem duplicar um pendente do mesmo tipo e referência.
+
+        A duplicidade é barrada pelo índice único parcial.
+        """
+        self.bulk_create(
+            [self.model(kind=kind, reference=str(reference), tenant=current_tenant())], ignore_conflicts=True,
+        )
 
 
 class OutboxEntry(models.Model):
-    """O conteúdo não é gravado: o tratador monta o e-mail no envio, sem token ou link no banco."""
+    """O conteúdo não é gravado: o tratador monta o e-mail no envio, sem token ou link no banco.
+
+    A fila não é filtrada por campus, porque o worker atende todos; o campus do envio, nulo nos envios da
+    plataforma, é o contexto em que o worker monta o e-mail.
+    """
 
     class Status(models.TextChoices):
         PENDING = 'A_ENVIAR', 'a enviar'
@@ -33,6 +44,10 @@ class OutboxEntry(models.Model):
         DISCARDED = 'DESCARTADO', 'descartado'
         FAILED = 'FALHOU', 'falhou'
 
+    tenant = models.ForeignKey(
+        'tenancy.Tenant', on_delete=models.PROTECT, related_name='+', null=True, blank=True, editable=False,
+        verbose_name='campus',
+    )
     kind = models.CharField('tipo', max_length=30)
     reference = models.CharField('referência', max_length=64)
     status = models.CharField('situação', max_length=10, choices=Status.choices, default=Status.PENDING)

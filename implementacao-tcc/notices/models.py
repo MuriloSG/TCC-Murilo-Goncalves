@@ -10,6 +10,8 @@ from audit import catalog as audit_catalog
 from audit.models import AuditLog
 from notices import catalog
 from notices.realtime import announce_change
+from tenancy.managers import TenantManager, TenantQuerySet
+from tenancy.models import TenantAwareModel
 
 TITLE_MAX_LENGTH = 120
 MESSAGE_MAX_LENGTH = 240
@@ -66,12 +68,12 @@ def resolve_recipients(destination, role=None, users=()):
     raise UnknownDestination(destination)
 
 
-class NoticeQuerySet(models.QuerySet):
+class NoticeQuerySet(TenantQuerySet):
     def global_ones(self):
         return self.filter(destination=catalog.ALL_USERS)
 
 
-class Notice(models.Model):
+class Notice(TenantAwareModel):
     """Publicação manual, para a lista e a auditoria; notificações geradas por evento não têm uma."""
 
     type = models.CharField('tipo', max_length=50)
@@ -89,7 +91,7 @@ class Notice(models.Model):
     )
     created_at = models.DateTimeField('publicada em', auto_now_add=True)
 
-    objects = NoticeQuerySet.as_manager()
+    objects = TenantManager.from_queryset(NoticeQuerySet)()
 
     class Meta:
         verbose_name = 'notificação publicada'
@@ -116,7 +118,7 @@ class Notice(models.Model):
         return catalog.DESTINATION_LABELS.get(self.destination, self.destination)
 
 
-class NotificationQuerySet(models.QuerySet):
+class NotificationQuerySet(TenantQuerySet):
     def for_user(self, user):
         return self.filter(recipient=user)
 
@@ -124,7 +126,7 @@ class NotificationQuerySet(models.QuerySet):
         return self.filter(read_at__isnull=True)
 
 
-class NotificationManager(models.Manager.from_queryset(NotificationQuerySet)):
+class NotificationManager(TenantManager.from_queryset(NotificationQuerySet)):
     def notify(self, recipient, notice_type, title, message, target_url=''):
         validate_type(notice_type)
         notification = self.model(
@@ -213,7 +215,7 @@ class NotificationManager(models.Manager.from_queryset(NotificationQuerySet)):
             return self.for_user(user).unread().update(read_at=timezone.now())
 
 
-class Notification(models.Model):
+class Notification(TenantAwareModel):
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

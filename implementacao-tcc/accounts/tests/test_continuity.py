@@ -17,7 +17,7 @@ from accounts.models import (
     deferred_administrative_continuity,
     ensure_administrative_continuity,
 )
-from config.testing import IsolatedCasesMixin
+from config.testing import IsolatedCasesMixin, context_thread
 from accounts.tests.roles import MANAGEMENT_PERMISSIONS, management_role, requester_role
 
 
@@ -311,7 +311,7 @@ class ConcurrentDeactivationTests(TransactionTestCase):
         with transaction.atomic():
             first.deactivate()
 
-            worker = threading.Thread(target=deactivate_second)
+            worker = context_thread(deactivate_second)
             worker.start()
             self.assertTrue(started.wait(10))
             self.assertIn('pid', result, result.get('outcome'))

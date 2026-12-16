@@ -1,4 +1,4 @@
-"""Configurações globais do sistema, uma linha por tipo com esquema próprio."""
+"""Configurações do sistema: as gerais, uma por campus, e o servidor de e-mail, único da plataforma."""
 
 import base64
 import hashlib
@@ -15,6 +15,7 @@ from django.db import models, transaction
 
 from audit import catalog
 from audit.models import AuditLog
+from tenancy.context import require_tenant
 
 UNREADABLE_PASSWORD_MESSAGE = 'A senha gravada não pode ser lida com a chave atual. Informe a senha de novo.'
 
@@ -198,25 +199,32 @@ class GeneralSettings:
 
 
 class SystemSettingQuerySet(models.QuerySet):
+    def smtp_setting(self):
+        return self.filter(kind=SystemSetting.Kind.SMTP, tenant__isnull=True)
+
+    def general_setting(self):
+        """Configurações gerais do campus corrente; sem campus, `TenantContextMissing`."""
+        return self.filter(kind=SystemSetting.Kind.GENERAL, tenant=require_tenant())
+
     def smtp(self):
         """Configuração SMTP pronta, ou None; lança ValidationError se a gravada for inválida."""
-        setting = self.filter(kind=SystemSetting.Kind.SMTP).first()
+        setting = self.smtp_setting().first()
         return None if setting is None else SmtpSettings.from_value(setting.value)
 
     def general(self):
         """Configurações gerais gravadas, ou os padrões quando ainda não foram salvas."""
-        setting = self.filter(kind=SystemSetting.Kind.GENERAL).first()
+        setting = self.general_setting().first()
         return GeneralSettings.from_value(setting.value if setting else {})
 
     def save_general(self, **data):
         """Grava as configurações gerais, com auditoria do valor anterior e do novo."""
         with transaction.atomic(using=self.db):
-            setting = self.select_for_update().filter(kind=SystemSetting.Kind.GENERAL).first()
+            setting = self.general_setting().select_for_update().first()
             previous = GeneralSettings.from_value(setting.value if setting else {})
             general = GeneralSettings.from_value(previous.to_value() | data)
             created = setting is None
             if created:
-                setting = self.model(kind=SystemSetting.Kind.GENERAL)
+                setting = self.model(kind=SystemSetting.Kind.GENERAL, tenant=require_tenant())
             setting.value = general.to_value()
             setting.save(using=self.db)
             AuditLog.objects.record(
@@ -231,7 +239,7 @@ class SystemSettingQuerySet(models.QuerySet):
     def save_smtp(self, *, host, port, security, username, password, from_email):
         """Senha em branco mantém a gravada; sem usuário, a senha é apagada."""
         with transaction.atomic(using=self.db):
-            setting = self.select_for_update().filter(kind=SystemSetting.Kind.SMTP).first()
+            setting = self.smtp_setting().select_for_update().first()
             username = (username or '').strip()
             current = ''
             if setting is not None and username and not password and setting.value.get('password'):
@@ -263,7 +271,7 @@ class SystemSettingQuerySet(models.QuerySet):
     def clear_smtp(self):
         """Exclui a configuração SMTP, com auditoria; os envios pendentes ficam retidos."""
         with transaction.atomic(using=self.db):
-            setting = self.select_for_update().get(kind=SystemSetting.Kind.SMTP)
+            setting = self.smtp_setting().select_for_update().get()
             AuditLog.objects.record(
                 catalog.DELETE,
                 catalog.SETTINGS,
@@ -280,13 +288,21 @@ class SystemSettingQuerySet(models.QuerySet):
 
 
 class SystemSetting(models.Model):
-    """Uma configuração do sistema, única por tipo, com o valor no esquema do tipo."""
+    """Uma configuração por tipo e campus, com o valor no esquema do tipo.
+
+    As gerais são do campus; o servidor de e-mail é da plataforma e não tem campus. As consultas escolhem
+    o campus explicitamente, por isso o model não é filtrado pelo manager.
+    """
 
     class Kind(models.TextChoices):
         SMTP = 'smtp', 'servidor de e-mail'
         GENERAL = 'geral', 'configurações gerais'
 
-    kind = models.CharField('tipo', max_length=30, choices=Kind.choices, unique=True)
+    tenant = models.ForeignKey(
+        'tenancy.Tenant', on_delete=models.PROTECT, related_name='+', null=True, blank=True, editable=False,
+        verbose_name='campus',
+    )
+    kind = models.CharField('tipo', max_length=30, choices=Kind.choices)
     value = models.JSONField('valor', default=dict)
     created_at = models.DateTimeField('criado em', auto_now_add=True)
     updated_at = models.DateTimeField('alterado em', auto_now=True)
@@ -296,6 +312,15 @@ class SystemSetting(models.Model):
     class Meta:
         verbose_name = 'configuração do sistema'
         verbose_name_plural = 'configurações do sistema'
+        constraints = [
+            models.UniqueConstraint(fields=['tenant', 'kind'], nulls_distinct=False, name='system_setting_unique'),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind='geral', tenant__isnull=False) | models.Q(kind='smtp', tenant__isnull=True)
+                ),
+                name='system_setting_tenant_by_kind',
+            ),
+        ]
 
     def __str__(self):
         return self.get_kind_display()

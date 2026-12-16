@@ -16,7 +16,7 @@ from accounts.models import (
     User,
     UserRole,
 )
-from config.testing import IsolatedCasesMixin
+from config.testing import IsolatedCasesMixin, context_thread
 from accounts.tests.roles import management_role, requester_role
 
 
@@ -293,7 +293,7 @@ class ConcurrentPermissionChangeTests(TransactionTestCase):
         with transaction.atomic():
             coordination.set_permissions(permissions.ADMINISTRATIVE_CAPABILITY - {permissions.USER_EDIT})
 
-            worker = threading.Thread(target=deactivate_admin)
+            worker = context_thread(deactivate_admin)
             worker.start()
             self.assertTrue(started.wait(10))
             self.assertIn('pid', result, result.get('outcome'))

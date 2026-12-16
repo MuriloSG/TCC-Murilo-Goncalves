@@ -12,6 +12,8 @@ from audit.models import AuditLog
 from imports.definitions import RowError
 from imports.execution import comparable, run
 from imports.reader import SourceRow
+from tenancy.managers import TenantManager, TenantQuerySet, UnscopedManager
+from tenancy.models import TenantAwareModel
 
 
 class ImportNotPending(ValidationError):
@@ -70,7 +72,13 @@ class ImportNotDeletable(ValidationError):
         )
 
 
-class ImportManager(models.Manager):
+class ImportQuerySet(TenantQuerySet):
+    def due(self):
+        """Importações com operação pendente cuja próxima tentativa já venceu, na ordem da fila."""
+        return self.filter(operation__isnull=False, next_attempt_at__lte=timezone.now()).order_by('next_attempt_at', 'pk')
+
+
+class ImportManager(TenantManager.from_queryset(ImportQuerySet)):
     def request_preview(self, definition, rows, file_name, executor):
         """Grava a importação `RECEBIDA` com as linhas lidas; o worker executa a prévia depois do commit."""
         now = timezone.now()
@@ -94,10 +102,6 @@ class ImportManager(models.Manager):
             )
         return importation
 
-    def due(self):
-        """Importações com operação pendente cuja próxima tentativa já venceu, na ordem da fila."""
-        return self.filter(operation__isnull=False, next_attempt_at__lte=timezone.now()).order_by('next_attempt_at', 'pk')
-
 
 PLAN_FIELDS = ['action', 'target', 'changes', 'warnings', 'errors', 'pending']
 OPERATION_FIELDS = ['operation', 'attempts', 'next_attempt_at', 'last_error', 'outcome', 'outcome_message']
@@ -116,7 +120,7 @@ def plan_fields(row_plan):
     }
 
 
-class Import(models.Model):
+class Import(TenantAwareModel):
     """O arquivo não é guardado: os valores lidos de cada linha o substituem na reexecução."""
 
     class Status(models.TextChoices):
@@ -168,6 +172,7 @@ class Import(models.Model):
     outcome_message = models.TextField('mensagem do resultado', blank=True)
 
     objects = ImportManager()
+    all_tenants = UnscopedManager.from_queryset(ImportQuerySet)()
 
     class Meta:
         verbose_name = 'importação'
@@ -499,7 +504,7 @@ class Import(models.Model):
         )
 
 
-class ImportRow(models.Model):
+class ImportRow(TenantAwareModel):
     class Action(models.TextChoices):
         CREATE = 'create', 'Cadastro'
         UPDATE = 'update', 'Atualização'

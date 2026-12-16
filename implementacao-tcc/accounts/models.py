@@ -473,10 +473,13 @@ class User(AbstractBaseUser):
     def activate_tenant(self, tenant):
         """Torna `tenant` o campus ativo da conta, em todos os aparelhos, e diz se o campus mudou.
 
-        A conta opera um campus por vez: as requisições de outro campus pedem a troca até ela ser confirmada.
+        A conta opera um campus por vez: as requisições de outro campus pedem a troca até ela ser confirmada, e
+        as notificações em tempo real abertas no campus anterior são encerradas.
         """
         if self.active_tenant_id == tenant.pk:
             return False
+        if self.active_tenant_id is not None:
+            close_connections(self.pk, self.active_tenant_id)
         type(self).objects.filter(pk=self.pk).update(active_tenant=tenant)
         self.active_tenant = tenant
         return True
@@ -529,6 +532,14 @@ class User(AbstractBaseUser):
         """Perfil do vínculo com o campus corrente."""
         membership = self.membership()
         return membership.role if membership else None
+
+    @property
+    def role_label(self):
+        """Como a conta aparece no cabeçalho do campus corrente: administradora, o perfil, ou sem perfil."""
+        membership = self.membership()
+        if membership is not None and membership.is_tenant_admin:
+            return 'Administrador do campus'
+        return membership.role.name if membership and membership.role else 'Sem perfil'
 
     def is_shared_account(self):
         """Diz se a conta também tem vínculo com outro campus, além do corrente."""

@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 
 from tenancy.context import current_tenant
+from tenancy.models import Tenant
 
 ERROR_MAX_LENGTH = 500
 
@@ -15,10 +16,15 @@ def describe_error(error):
 
 class OutboxEntryQuerySet(models.QuerySet):
     def due(self):
-        """Envios a enviar cuja próxima tentativa já venceu, na ordem de processamento."""
+        """Envios a enviar cuja próxima tentativa já venceu, na ordem de processamento.
+
+        Os envios de campus desativado esperam a reativação, sem consumir tentativas; os da plataforma seguem.
+        """
         return self.filter(
             status=OutboxEntry.Status.PENDING,
             next_attempt_at__lte=timezone.now(),
+        ).exclude(
+            tenant_id__in=Tenant.objects.filter(is_active=False).values('pk'),
         ).order_by('next_attempt_at', 'pk')
 
     def enqueue(self, kind, reference):

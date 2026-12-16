@@ -12,11 +12,12 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django_application = get_asgi_application()
 
 from notices.routing import websocket_urlpatterns
+from tenancy.asgi import TenantScopeMiddleware
 
 
 def websocket_application():
-    """Confere a origem no handshake; a autenticação fica no `NotificationsConsumer`."""
-    return AllowedHostsOriginValidator(AuthMiddlewareStack(URLRouter(websocket_urlpatterns)))
+    """Confere a origem e o campus do host no handshake; a autenticação e o vínculo ficam no `NotificationsConsumer`."""
+    return AllowedHostsOriginValidator(TenantScopeMiddleware(AuthMiddlewareStack(URLRouter(websocket_urlpatterns))))
 
 
 application = ProtocolTypeRouter({

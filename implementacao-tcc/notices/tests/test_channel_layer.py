@@ -69,7 +69,7 @@ django.setup()
 from django.conf import settings
 from notices.realtime import send_change
 assert settings.CHANNEL_LAYERS['default']['BACKEND'] == 'channels_redis.core.RedisChannelLayer'
-send_change([{user_id}])
+send_change(7, [{user_id}])
 """
 
 
@@ -87,7 +87,7 @@ class CrossProcessTests(SimpleTestCase):
 
         async def listen():
             channel = await layer.new_channel()
-            await layer.group_add(group_name(user_id), channel)
+            await layer.group_add(group_name(7, user_id), channel)
             process = await asyncio.create_subprocess_exec(
                 sys.executable, '-c', SENDER.format(user_id=user_id),
                 cwd=settings.BASE_DIR,
@@ -99,7 +99,7 @@ class CrossProcessTests(SimpleTestCase):
             try:
                 return await asyncio.wait_for(layer.receive(channel), 5)
             finally:
-                await layer.group_discard(group_name(user_id), channel)
+                await layer.group_discard(group_name(7, user_id), channel)
                 await layer.flush()
 
         self.assertEqual(asyncio.run(listen()), {'type': CHANGED})

@@ -177,7 +177,7 @@ class RenderedPagesTextTests(IsolatedCasesMixin, TestCase):
             call_command('process_outbox', '--once')
             for number, line in enumerate(mail.outbox[0].body.splitlines(), start=1):
                 self.assertEqual(find_violations(line), [], f'Linha {number} do e-mail: {line}')
-            link = re.search(r'http://testserver(/contas/senha/redefinir/\S+/)', mail.outbox[0].body).group(1)
+            link = re.search(r'http://salinas\.testserver(/contas/senha/redefinir/\S+/)', mail.outbox[0].body).group(1)
             response = client.get(link, follow=True)
             self.assertPageFollowsRules(response)
             response = client.post(response.request['PATH_INFO'], {'password1': 'Senha-forte-123', 'password2': 'Outra-senha-456'})

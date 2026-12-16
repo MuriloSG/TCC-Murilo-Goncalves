@@ -103,6 +103,8 @@ Os registros originais, com as alternativas avaliadas, ficaram no histórico do 
 
 **Motivo registrado.** Quase toda escrita afeta vários caches; um mapa fino de dependências erraria por omissão. As escritas são raras perto das leituras, então invalidar tudo custa pouco. `delete` por chave, `cache.clear()` e só TTL foram descartados. O `default` não mudou porque guarda os limites de tentativas do allauth.
 
+**Revisão em 16/12/2026 (multi-tenancy, fase F5).** A geração e a chave passaram a ter o campus (`public:<campus>:generation`): cada campus invalida só o próprio cache, e a geração continua invalidando tudo dentro dele.
+
 ## 13. Servidor SMTP configurado no banco, senha cifrada
 
 **Decisão.** `SystemSetting` genérico, uma linha por tipo, com esquema próprio. A senha SMTP é cifrada com Fernet e chave de `DJANGO_CREDENTIALS_KEY`. Sem configuração, nenhum e-mail sai e o outbox retém os envios sem gastar tentativas.

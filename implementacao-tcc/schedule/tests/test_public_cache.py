@@ -26,6 +26,7 @@ from schedule.imports import SpaceAllocationImport
 from schedule.models import Allocation, ClassOffering, Course, Space, Stage, Teacher
 from schedule.tests.test_import import PERIOD, space_manager, workbook_file
 from schedule.tests.test_public_calendar import TODAY, PublicCalendarTestCase
+from tenancy.context import require_tenant
 
 LOCMEM = {
     'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
@@ -51,7 +52,7 @@ class FailingCache:
 
 
 def generation():
-    return caches['public'].get(public_cache.GENERATION_KEY)
+    return caches['public'].get(public_cache.generation_key(require_tenant().pk))
 
 
 class CleanPublicCache:
@@ -67,24 +68,25 @@ class CleanPublicCache:
 @override_settings(CACHES=LOCMEM)
 class KeyTests(CleanPublicCache, SimpleTestCase):
     def test_key_has_a_fixed_format_and_depends_on_every_part(self):
-        short = public_cache.cache_key(public_cache.OPTIONS, 7, {'semester': '2026/2'})
-        long = public_cache.cache_key(public_cache.CALENDAR_GRID, 7, {'space': 'x' * 5000})
-        self.assertRegex(short, r'^public:options:g7:[0-9a-f]{32}$')
-        self.assertEqual(len(long), len('public:calendar-grid:g7:') + 32)
-        first = public_cache.cache_key(public_cache.CALENDAR_GRID, 1, {'space': 3, 'teacher': None, 'start': date(2026, 9, 21)})
-        second = public_cache.cache_key(public_cache.CALENDAR_GRID, 1, {'start': date(2026, 9, 21), 'teacher': None, 'space': 3})
+        short = public_cache.cache_key(1, public_cache.OPTIONS, 7, {'semester': '2026/2'})
+        long = public_cache.cache_key(1, public_cache.CALENDAR_GRID, 7, {'space': 'x' * 5000})
+        self.assertRegex(short, r'^public:1:options:g7:[0-9a-f]{32}$')
+        self.assertEqual(len(long), len('public:1:calendar-grid:g7:') + 32)
+        first = public_cache.cache_key(1, public_cache.CALENDAR_GRID, 1, {'space': 3, 'teacher': None, 'start': date(2026, 9, 21)})
+        second = public_cache.cache_key(1, public_cache.CALENDAR_GRID, 1, {'start': date(2026, 9, 21), 'teacher': None, 'space': 3})
         self.assertEqual(first, second)
-        base = public_cache.cache_key(public_cache.CALENDAR_GRID, 1, {'space': 3})
+        base = public_cache.cache_key(1, public_cache.CALENDAR_GRID, 1, {'space': 3})
         for other in (
-            public_cache.cache_key(public_cache.CALENDAR_GRID, 1, {'space': 4}),
-            public_cache.cache_key(public_cache.CALENDAR_GRID, 1, {'teacher': 3}),
-            public_cache.cache_key(public_cache.ORIGINAL_GRID, 1, {'space': 3}),
-            public_cache.cache_key(public_cache.CALENDAR_GRID, 2, {'space': 3}),
+            public_cache.cache_key(1, public_cache.CALENDAR_GRID, 1, {'space': 4}),
+            public_cache.cache_key(1, public_cache.CALENDAR_GRID, 1, {'teacher': 3}),
+            public_cache.cache_key(1, public_cache.ORIGINAL_GRID, 1, {'space': 3}),
+            public_cache.cache_key(1, public_cache.CALENDAR_GRID, 2, {'space': 3}),
+            public_cache.cache_key(2, public_cache.CALENDAR_GRID, 1, {'space': 3}),
         ):
             with self.subTest(other=other):
                 self.assertNotEqual(base, other)
         with self.assertRaises(ValueError):
-            public_cache.cache_key('pagina', 1, {})
+            public_cache.cache_key(1, 'pagina', 1, {})
 
 
 @override_settings(CACHES=LOCMEM)
@@ -102,18 +104,18 @@ class LookupTests(CleanPublicCache, SimpleTestCase):
         self.assertEqual(read.call_count, 1)
 
     def test_bump_makes_entries_unreachable_and_never_reuses_a_generation(self):
-        public_cache.bump_generation()
+        public_cache.bump_generation(require_tenant().pk)
         self.assertIsNotNone(generation())
         builder = mock.Mock(side_effect=['antes', 'depois'])
         public_cache.Lookup().fetch(public_cache.OPTIONS, {}, builder)
-        public_cache.bump_generation()
+        public_cache.bump_generation(require_tenant().pk)
         lookup = public_cache.Lookup()
         self.assertEqual((lookup.fetch(public_cache.OPTIONS, {}, builder), lookup.status), ('depois', 'miss'))
-        first = public_cache.current_generation()
-        public_cache.bump_generation()
-        used = public_cache.current_generation()
-        caches['public'].delete(public_cache.GENERATION_KEY)
-        recreated = public_cache.current_generation()
+        first = public_cache.current_generation(require_tenant().pk)
+        public_cache.bump_generation(require_tenant().pk)
+        used = public_cache.current_generation(require_tenant().pk)
+        caches['public'].delete(public_cache.generation_key(require_tenant().pk))
+        recreated = public_cache.current_generation(require_tenant().pk)
         self.assertNotIn(recreated, (first, used))
         self.assertGreater(recreated, used)
 
@@ -127,7 +129,7 @@ class LookupTests(CleanPublicCache, SimpleTestCase):
             lookup = public_cache.Lookup()
             self.assertEqual(lookup.fetch(public_cache.OPTIONS, {}, lambda: 'banco'), 'banco')
             self.assertEqual(lookup.status, 'bypass')
-            public_cache.bump_generation()
+            public_cache.bump_generation(require_tenant().pk)
 
 
 @override_settings(CACHES=LOCMEM)
@@ -149,7 +151,7 @@ class UnavailableTests(CleanPublicCache, SimpleTestCase):
         self.assertIn('REDIS UNAVAILABLE write', logs.output[0])
         public_cache.resume()
         with mock.patch.object(public_cache, 'backend', return_value=FailingCache()), self.assertLogs('schedule.public_cache', 'WARNING') as logs:
-            public_cache.bump_generation()
+            public_cache.bump_generation(require_tenant().pk)
         self.assertIn('REDIS UNAVAILABLE invalidate', logs.output[0])
         self.assertFalse(public_cache.is_enabled())
 
@@ -175,7 +177,7 @@ class InvalidationTestCase(CleanPublicCache, TransactionTestCase):
 
     def setUp(self):
         super().setUp()
-        self.start = public_cache.current_generation()
+        self.start = public_cache.current_generation(require_tenant().pk)
 
     def bumps(self):
         return generation() - self.start
@@ -391,12 +393,12 @@ class PublicViewCacheTests(CleanPublicCache, PublicCalendarTestCase):
         self.assertContains(self.open(sala='10'), 'Banco de Dados')
         Allocation.objects.filter(subject__name='Banco de Dados').update(space=Space.objects.named('12'))
         self.assertEqual(self.open(sala='10')['X-Public-Cache'], 'hit')
-        public_cache.bump_generation()
+        public_cache.bump_generation(require_tenant().pk)
         response = self.open(sala='10')
         self.assertEqual(response['X-Public-Cache'], 'miss')
         self.assertNotContains(response, 'Banco de Dados')
         expected = response.content
-        public_cache.bump_generation()
+        public_cache.bump_generation(require_tenant().pk)
         with mock.patch.object(public_cache, 'backend', return_value=FailingCache(RedisTimeoutError)), self.assertLogs('schedule.public_cache', 'WARNING'):
             response = self.open(sala='10')
         self.assertEqual((response['X-Public-Cache'], response.content), ('bypass', expected))
@@ -451,7 +453,7 @@ class BulkWriteScanTests(SimpleTestCase):
         models = (Path(settings.BASE_DIR) / 'schedule/models.py').read_text()
         clear_data = (Path(settings.BASE_DIR) / 'accounts/management/commands/clear_data.py').read_text()
         self.assertEqual(models.count('public_cache.invalidate_on_commit()'), 3)
-        self.assertIn('public_cache.invalidate_on_commit()', clear_data)
+        self.assertIn('public_cache.invalidate_on_commit(tenant_id)', clear_data)
 
 
 class JsonSerializerTests(SimpleTestCase):

@@ -20,7 +20,7 @@ PASSWORD = 'Senha-forte-123'
 
 
 def reset_link(message):
-    return re.search(r'http://testserver(/contas/senha/redefinir/\S+/)', message.body).group(1)
+    return re.search(r'http://salinas\.testserver(/contas/senha/redefinir/\S+/)', message.body).group(1)
 
 
 @override_settings(SITE_URL='http://testserver')

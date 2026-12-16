@@ -43,11 +43,12 @@ class PasswordLinkTests(IsolatedCasesMixin, TestCase):
                 self.assertTrue(message.subject.startswith('[IFAgenda] '))
                 self.assertIn('https://agendamento.exemplo.edu.br/contas/senha/redefinir/', message.body)
                 self.assertTrue(message.body.startswith('Foi solicitada a definição ou a redefinição da senha desta conta'))
+                self.assertIn('espaços do IFNMG Campus Salinas.', message.body)
         with self.case('link define a senha'):
             with override_settings(SITE_URL='http://testserver'):
                 call_command('process_outbox', '--once')
                 self.assertEqual(self.entry().status, 'ENVIADO')
-                link = re.search(r'http://testserver(/contas/senha/redefinir/\S+/)', mail.outbox[0].body).group(1)
+                link = re.search(r'http://salinas\.testserver(/contas/senha/redefinir/\S+/)', mail.outbox[0].body).group(1)
                 client = Client()
                 form_url = client.get(link)['Location']
                 response = client.post(form_url, {'password1': PASSWORD, 'password2': PASSWORD})

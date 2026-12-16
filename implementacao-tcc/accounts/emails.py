@@ -3,9 +3,11 @@
 from allauth.account import app_settings
 from allauth.account.adapter import get_adapter
 from allauth.account.utils import user_pk_to_url_str
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+
+from tenancy.context import current_tenant
+from tenancy.hosts import site_url
 
 PASSWORD_LINK = 'LINK_SENHA'
 PASSWORD_RESET = 'REDEFINIR_SENHA'
@@ -30,5 +32,5 @@ def password_reset(reference):
 def link_message(user):
     token = app_settings.PASSWORD_RESET_TOKEN_GENERATOR().make_token(user)
     path = reverse('account_reset_password_from_key', kwargs={'uidb36': user_pk_to_url_str(user), 'key': token})
-    context = {'user': user, 'password_reset_url': settings.SITE_URL.rstrip('/') + path}
+    context = {'user': user, 'campus': current_tenant(), 'password_reset_url': site_url(current_tenant(), path)}
     return get_adapter().render_mail('account/email/password_reset_key', user.email, context)

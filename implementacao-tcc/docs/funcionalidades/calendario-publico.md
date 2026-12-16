@@ -56,8 +56,8 @@ O alias `public` de `CACHES` aponta para o Redis (`DJANGO_REDIS_URL`). Sem a var
 | `calendar-grid` | HTML da Grade do calendário | 10 minutos |
 | `original-grid` | HTML da Grade do horário original | 30 minutos |
 
-- Chave: `public:<recurso>:g<geração>:<hash>`, com o hash SHA-256 dos parâmetros já normalizados contra o cadastro. Nenhum valor da URL entra em texto na chave.
-- Invalidação: `invalidate_on_commit()` agenda, depois do commit, o incremento da geração global (`public:generation`). As chaves de gerações antigas deixam de ser lidas e expiram pelo TTL. Um rollback descarta o agendamento.
+- Chave: `public:<campus>:<recurso>:g<geração>:<hash>`, com o identificador do campus e o hash SHA-256 dos parâmetros já normalizados contra o cadastro. Nenhum valor da URL entra em texto na chave.
+- Invalidação: `invalidate_on_commit()` agenda, depois do commit, o incremento da geração do campus corrente (`public:<campus>:generation`); a escrita em um campus não invalida o cache dos outros. A alteração de uma conta, que não pertence a campus, invalida os campi com que ela tem vínculo. As chaves de gerações antigas deixam de ser lidas e expiram pelo TTL. Um rollback descarta o agendamento.
 - Gatilhos: `post_save` e `post_delete` de `Semester`, `Allocation`, `AllocationException`, `TimeSlot`, `Space`, `Teacher`, `Course`, `Subject`, `ClassGroup`, `ClassOffering`, `TeachingAssignment`, `Booking`, `BookingRequest` e dos campos `name`, `username`, `email`, `is_active` de `User`. Escritas que não disparam sinais (`bulk_create`, `bulk_update`, `QuerySet.update`, `teachers.set`, SQL direto) chamam `invalidate_on_commit()` explicitamente. O teste `BulkWriteScanTests` (`schedule/tests/test_public_cache.py`) falha diante de uma escrita nova não revisada.
 - Falha do Redis: o processo deixa de chamá-lo por 30 segundos, registra `REDIS UNAVAILABLE` no log e responde do banco.
 - Só as telas públicas usam cache. As autenticadas sempre consultam o banco.

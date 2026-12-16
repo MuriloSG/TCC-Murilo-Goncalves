@@ -1,9 +1,10 @@
-"""Cache das telas públicas, invalidado por geração após cada escrita; sem Redis, as telas usam o banco."""
+"""Cache das telas públicas, com chave e geração por campus, invalidado após cada escrita; sem Redis, as telas usam o banco."""
 
 import hashlib
 import json
 import logging
 import time
+from functools import partial
 
 from django.core.cache import caches
 from django.core.cache.backends.dummy import DummyCache
@@ -11,10 +12,11 @@ from django.db import connection, transaction
 from django.db.models.signals import post_delete, post_save
 from redis.exceptions import RedisError
 
+from tenancy.context import platform_scope, require_tenant
+
 logger = logging.getLogger(__name__)
 
 ALIAS = 'public'
-GENERATION_KEY = 'public:generation'
 PAUSE_SECONDS = 30
 
 OPTIONS = 'options'
@@ -59,52 +61,71 @@ def resume():
     _paused_until = 0.0
 
 
-def cache_key(resource, generation, params):
-    """Chave de tamanho fixo pelo hash dos parâmetros já normalizados, sem texto da URL."""
+def generation_key(tenant_id):
+    return f'public:{tenant_id}:generation'
+
+
+def cache_key(tenant_id, resource, generation, params):
+    """Chave de tamanho fixo pelo campus e pelo hash dos parâmetros já normalizados, sem texto da URL."""
     if resource not in TTL:
         raise ValueError(f'Tipo de cache desconhecido: {resource}')
     canonical = json.dumps(params, sort_keys=True, default=str, separators=(',', ':'))
     digest = hashlib.sha256(canonical.encode()).hexdigest()[:32]
-    return f'public:{resource}:g{generation}:{digest}'
+    return f'public:{tenant_id}:{resource}:g{generation}:{digest}'
 
 
-def current_generation():
-    """Geração atual; quando o contador não existe, é criado com um valor que nunca repete um anterior."""
+def current_generation(tenant_id):
+    """Geração atual do campus; quando o contador não existe, é criado com um valor que nunca repete um anterior."""
     cache = backend()
-    generation = cache.get(GENERATION_KEY)
+    key = generation_key(tenant_id)
+    generation = cache.get(key)
     if generation is None:
-        cache.add(GENERATION_KEY, time.time_ns(), timeout=None)
-        generation = cache.get(GENERATION_KEY)
+        cache.add(key, time.time_ns(), timeout=None)
+        generation = cache.get(key)
     return generation
 
 
-def bump_generation():
-    """Incrementa a geração; é chamado só depois do commit, e uma falha nunca chega a quem escreveu."""
+def bump_generation(tenant_id):
+    """Incrementa a geração do campus; é chamado só depois do commit, e uma falha nunca chega a quem escreveu."""
     if isinstance(backend(), DummyCache):
         return
+    key = generation_key(tenant_id)
     try:
         try:
-            generation = backend().incr(GENERATION_KEY)
+            generation = backend().incr(key)
         except ValueError:
             generation = time.time_ns()
-            backend().add(GENERATION_KEY, generation, timeout=None)
+            backend().add(key, generation, timeout=None)
     except UNAVAILABLE as error:
         pause('invalidate', error)
         return
-    logger.info('CACHE INVALIDATED generation=%s', generation)
+    logger.info('CACHE INVALIDATED tenant=%s generation=%s', tenant_id, generation)
 
 
-def invalidate_on_commit():
-    """Agenda o incremento da geração após o commit; um rollback descarta o agendamento."""
-    if any(item[1] is bump_generation for item in connection.run_on_commit):
-        return
-    transaction.on_commit(bump_generation, robust=True)
+def scheduled(tenant_id):
+    """Diz se a transação já agendou o incremento da geração do campus."""
+    return any(
+        isinstance(item[1], partial) and item[1].func is bump_generation and item[1].args == (tenant_id,)
+        for item in connection.run_on_commit
+    )
+
+
+def invalidate_on_commit(tenant_id=None):
+    """Agenda o incremento da geração do campus, o corrente se nenhum for dado, após o commit.
+
+    Um rollback descarta o agendamento, e cada campus é agendado uma vez por transação.
+    """
+    if tenant_id is None:
+        tenant_id = require_tenant().pk
+    if not scheduled(tenant_id):
+        transaction.on_commit(partial(bump_generation, tenant_id), robust=True)
 
 
 class Lookup:
-    """Leituras do cache de uma requisição, com a geração lida uma vez e o estado para o cabeçalho."""
+    """Leituras do cache de uma requisição no campus corrente, com a geração lida uma vez e o estado para o cabeçalho."""
 
     def __init__(self):
+        self.tenant_id = require_tenant().pk
         self.statuses = []
         self._generation = None
 
@@ -116,7 +137,7 @@ class Lookup:
 
     def generation(self):
         if self._generation is None:
-            self._generation = current_generation()
+            self._generation = current_generation(self.tenant_id)
         return self._generation
 
     def fetch(self, resource, params, builder):
@@ -125,7 +146,7 @@ class Lookup:
             self.statuses.append(BYPASS)
             return builder()
         try:
-            key = cache_key(resource, self.generation(), params)
+            key = cache_key(self.tenant_id, resource, self.generation(), params)
             value = backend().get(key)
         except UNAVAILABLE as error:
             pause('read', error)
@@ -152,14 +173,31 @@ def changed_public_fields(fields, update_fields):
     return fields is None or update_fields is None or bool(set(update_fields) & set(fields))
 
 
-def watch(model, fields=None):
-    """Invalida após o commit; com `fields`, só quando um deles é gravado, o que poupa o login."""
-    def saved(sender, update_fields=None, **kwargs):
-        if changed_public_fields(fields, update_fields):
-            invalidate_on_commit()
+def instance_tenant(instance):
+    """Campus do registro de um model de campus."""
+    return [instance.tenant_id]
 
-    def deleted(sender, **kwargs):
-        invalidate_on_commit()
+
+def account_tenants(user):
+    """Campi com que a conta tem vínculo, já que ela mesma não pertence a um campus."""
+    from accounts.models import Membership
+
+    with platform_scope('Cache público: campi da conta alterada'):
+        return list(Membership.all_tenants.filter(user_id=user.pk).values_list('tenant_id', flat=True))
+
+
+def watch(model, fields=None, tenants=instance_tenant):
+    """Invalida os campi de `tenants` após o commit; com `fields`, só quando um deles é gravado, o que poupa o login."""
+    def invalidate(instance):
+        for tenant_id in tenants(instance):
+            invalidate_on_commit(tenant_id)
+
+    def saved(sender, instance, update_fields=None, **kwargs):
+        if changed_public_fields(fields, update_fields):
+            invalidate(instance)
+
+    def deleted(sender, instance, **kwargs):
+        invalidate(instance)
 
     post_save.connect(saved, sender=model, weak=False, dispatch_uid=f'public_cache_save_{model._meta.label}')
     post_delete.connect(deleted, sender=model, weak=False, dispatch_uid=f'public_cache_delete_{model._meta.label}')

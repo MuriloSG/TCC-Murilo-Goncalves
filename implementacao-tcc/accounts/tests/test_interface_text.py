@@ -58,7 +58,7 @@ class PasswordResetTextTests(IsolatedCasesMixin, TestCase):
         response = self.client.post('/contas/senha/recuperar/', {'email': 'maria@ifnmg.edu.br'}, follow=True)
         self.done_page = response
         call_command('process_outbox', '--once')
-        self.link = re.search(r'http://testserver(/contas/senha/redefinir/\S+/)', mail.outbox[0].body).group(1)
+        self.link = re.search(r'http://salinas\.testserver(/contas/senha/redefinir/\S+/)', mail.outbox[0].body).group(1)
 
     def test_password_reset_texts(self):
         with self.case('aviso de envio'):

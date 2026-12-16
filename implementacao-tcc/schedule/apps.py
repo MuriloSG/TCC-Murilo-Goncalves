@@ -20,4 +20,4 @@ class ScheduleConfig(AppConfig):
             models.TeachingAssignment,
         ):
             public_cache.watch(model)
-        public_cache.watch(User, fields=public_cache.USER_PUBLIC_FIELDS)
+        public_cache.watch(User, fields=public_cache.USER_PUBLIC_FIELDS, tenants=public_cache.account_tenants)

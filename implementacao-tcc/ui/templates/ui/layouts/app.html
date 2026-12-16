@@ -3,7 +3,7 @@
 
 {% block body_attributes %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endblock %}
 
-{% block body %}{% with user_role=user.role %}
+{% block body %}{% with user_role=user.role_label %}
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
   <div class="app-shell{% if request.COOKIES.menu_lateral == "recolhido" %} is-collapsed{% endif %}">
     <aside class="sidebar" id="menu-lateral">
@@ -15,7 +15,7 @@
       {% if user.is_authenticated %}
         <div class="sidebar-footer">
           <a class="avatar" href="{% url 'profile' %}" aria-label="Informações pessoais">{{ user.name|initials }}</a>
-          <span class="who"><span class="who-name" title="{{ user.name }}">{{ user.name|first_name }}</span><span class="who-role">{{ user_role.name|default:"Sem perfil" }}</span></span>
+          <span class="who"><span class="who-name" title="{{ user.name }}">{{ user.name|first_name }}</span><span class="who-role">{{ user_role }} · {{ campus.short_name }}</span></span>
           <a class="icon-btn" href="{% url 'account_logout' %}" hx-get="{% url 'account_logout' %}" hx-target="#modal" aria-label="Sair">{% icon "log-out" %}<span class="tip" role="tooltip">Sair</span></a>
         </div>
       {% endif %}
@@ -36,7 +36,7 @@
           {% if user.is_authenticated %}
             <div class="topbar-user">
               <a class="avatar" href="{% url 'profile' %}" aria-label="Informações pessoais">{{ user.name|initials }}</a>
-              <span class="who"><span class="who-name">{{ user.name }}</span><span class="who-role">{{ user_role.name|default:"Sem perfil" }}</span></span>
+              <span class="who"><span class="who-name">{{ user.name }}</span><span class="who-role">{{ user_role }} · {{ campus.short_name }}</span></span>
               <a class="icon-btn" href="{% url 'account_logout' %}" hx-get="{% url 'account_logout' %}" hx-target="#modal" aria-label="Sair">{% icon "log-out" %}</a>
             </div>
           {% endif %}
@@ -67,7 +67,7 @@
           <details class="menu user-menu">
             <summary aria-label="Menu do usuário"><span class="avatar" aria-hidden="true">{{ user.name|initials }}</span></summary>
             <div class="menu-list">
-              <span class="who menu-head"><span class="who-name">{{ user.name }}</span><span class="who-role">{{ user_role.name|default:"Sem perfil" }}</span></span>
+              <span class="who menu-head"><span class="who-name">{{ user.name }}</span><span class="who-role">{{ user_role }} · {{ campus.short_name }}</span></span>
               <a href="{% url 'profile' %}">{% icon "user-round" %}Informações pessoais</a>
               <a href="{% url 'account_logout' %}" hx-get="{% url 'account_logout' %}" hx-target="#modal">{% icon "log-out" %}Sair</a>
             </div>

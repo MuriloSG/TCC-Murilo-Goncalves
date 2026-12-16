@@ -89,7 +89,7 @@ O acesso a cada campus vem do vínculo da conta com ele, com o perfil ou como ad
 | `DJANGO_ENVIRONMENT` | vazio | Declara a instalação. Só o valor exato `local`, junto com `DJANGO_LOCAL_DATABASE` e a marca no banco, libera `flush`, `clear_data`, `delete_users` e `set_passwords`; vazio ou qualquer outro valor os recusa |
 | `DJANGO_LOCAL_DATABASE` | vazio | Banco local esperado, em `host:porta/nome` (`db:5432/agendamento`). Precisa ser igual ao banco configurado para liberar os comandos destrutivos |
 | `DJANGO_ALLOWED_HOSTS` | `.localhost,127.0.0.1` | Hosts aceitos, separados por vírgula; o ponto inicial aceita o domínio e todos os subdomínios |
-| `DJANGO_SITE_URL` | `http://salinas.localhost:8000` | Endereço usado nos links dos e-mails enviados pelo `worker` |
+| `DJANGO_SITE_URL` | `http://salinas.localhost:8000` | Esquema e porta dos links dos e-mails enviados pelo `worker`; o host é o subdomínio do campus do envio |
 | `DJANGO_TENANT_BASE_DOMAIN` | `localhost` | Domínio base dos campi: cada campus responde em `<slug>.<domínio>` |
 | `DJANGO_PLATFORM_ADMIN_SUBDOMAIN` | `admin` | Subdomínio reservado ao painel da plataforma, que nunca é campus |
 | `DJANGO_SESSION_COOKIE_DOMAIN` | vazio | Domínio do cookie de sessão; em produção, `.<domínio base>`, para a mesma sessão valer em todos os campi |

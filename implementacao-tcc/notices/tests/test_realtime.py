@@ -18,6 +18,7 @@ from config import asgi
 from notices import catalog
 from notices.consumers import CHANGED, NotificationsConsumer, group_name
 from notices.models import Notification
+from tenancy.context import require_tenant
 
 TEST_CHANNEL = 'canal-de-teste'
 
@@ -40,17 +41,19 @@ class ChannelTests(TransactionTestCase):
 
     def setUp(self):
         self.ana = User.objects.register('ana@ifnmg.edu.br', 'Ana', requester_role())
+        self.ana.activate_tenant(require_tenant())
 
     def connect_as(self, user):
         communicator = WebsocketCommunicator(NotificationsConsumer.as_asgi(), '/ws/notificacoes/')
         communicator.scope['user'] = user
+        communicator.scope['tenant'] = require_tenant()
         return communicator
 
     async def test_authenticated_user_receives_the_event(self):
         communicator = self.connect_as(self.ana)
         connected, _ = await communicator.connect()
         self.assertTrue(connected)
-        await get_channel_layer().group_send(group_name(self.ana.pk), {'type': CHANGED})
+        await get_channel_layer().group_send(group_name(require_tenant().pk, self.ana.pk), {'type': CHANGED})
         self.assertEqual(await communicator.receive_json_from(), {'evento': 'notificacoes'})
         await communicator.disconnect()
 
@@ -69,7 +72,7 @@ class ChannelTests(TransactionTestCase):
         await database_sync_to_async(self.ana.deactivate)()
         self.assertEqual((await communicator.receive_output(timeout=2))['type'], 'websocket.close')
 
-@override_settings(ALLOWED_HOSTS=['ifagenda.example'], DEBUG=False)
+@override_settings(ALLOWED_HOSTS=['.ifagenda.example'], TENANT_BASE_DOMAIN='ifagenda.example', DEBUG=False)
 class OriginTests(TransactionTestCase):
     """Handshake pela pilha real do `config.asgi`, com a sessão em cookie e o `Origin` variando."""
 
@@ -77,14 +80,15 @@ class OriginTests(TransactionTestCase):
 
     def setUp(self):
         self.ana = User.objects.register('ana@ifnmg.edu.br', 'Ana', requester_role())
+        self.ana.activate_tenant(require_tenant())
 
     def session_cookie(self, user):
         client = Client()
         client.force_login(user)
         return f'{settings.SESSION_COOKIE_NAME}={client.cookies[settings.SESSION_COOKIE_NAME].value}'.encode()
 
-    def communicator(self, origin=None, user=None):
-        headers = []
+    def communicator(self, origin=None, user=None, host='salinas.ifagenda.example'):
+        headers = [(b'host', host.encode())]
         if origin is not None:
             headers.append((b'origin', origin.encode()))
         if user is not None:
@@ -95,26 +99,31 @@ class OriginTests(TransactionTestCase):
         self.assertIsInstance(asgi.application.application_mapping['websocket'], OriginValidator)
 
     async def test_allowed_origin_with_session_connects_and_receives_the_event(self):
-        communicator = await self.prepared('https://ifagenda.example', self.ana)
+        communicator = await self.prepared('https://salinas.ifagenda.example', self.ana)
         connected, _ = await communicator.connect()
         self.assertTrue(connected)
-        await get_channel_layer().group_send(group_name(self.ana.pk), {'type': CHANGED})
+        await get_channel_layer().group_send(group_name(require_tenant().pk, self.ana.pk), {'type': CHANGED})
         self.assertEqual(await communicator.receive_json_from(), {'evento': 'notificacoes'})
         await communicator.disconnect()
 
     async def test_foreign_missing_or_sessionless_origin_is_refused(self):
         cases = [
             ('https://outro-site.example', self.ana), ('https://ifagenda.example.outro.com', self.ana), ('null', self.ana),
-            (None, self.ana), ('https://ifagenda.example', None),
+            (None, self.ana), ('https://salinas.ifagenda.example', None),
         ]
         for origin, user in cases:
             with self.subTest(origin=origin, session=user is not None):
                 communicator = await self.prepared(origin, user)
                 connected, _ = await communicator.connect()
                 self.assertFalse(connected)
+        for host in ('januaria.ifagenda.example', 'ifagenda.example', 'admin.ifagenda.example'):
+            with self.subTest(host=host):
+                communicator = await self.prepared('https://salinas.ifagenda.example', self.ana, host)
+                connected, _ = await communicator.connect()
+                self.assertFalse(connected)
 
-    async def prepared(self, origin, user):
-        return await database_sync_to_async(self.communicator)(origin, user)
+    async def prepared(self, origin, user, host='salinas.ifagenda.example'):
+        return await database_sync_to_async(self.communicator)(origin, user, host)
 
 
 @override_settings(ALLOWED_HOSTS=[], DEBUG=False)
@@ -137,7 +146,7 @@ class AnnounceTests(IsolatedCasesMixin, TestCase):
         cls.bruno = User.objects.register('bruno@ifnmg.edu.br', 'Bruno', docente)
 
     def setUp(self):
-        async_to_sync(get_channel_layer().group_add)(group_name(self.ana.pk), TEST_CHANNEL)
+        async_to_sync(get_channel_layer().group_add)(group_name(require_tenant().pk, self.ana.pk), TEST_CHANNEL)
 
     def notify(self, recipient=None):
         return Notification.objects.notify(

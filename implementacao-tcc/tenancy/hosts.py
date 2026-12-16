@@ -1,5 +1,7 @@
 """Campus de cada host, com cache curto da busca pelo slug."""
 
+from urllib.parse import urlsplit
+
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
@@ -73,6 +75,21 @@ def tenant_url(request, tenant, path='/'):
     host = request.get_host()
     port = host[len(split_host(host)):]
     return f'{request.scheme}://{tenant.slug}.{settings.TENANT_BASE_DOMAIN}{port}{path}'
+
+
+def site_url(tenant, path='/'):
+    """Endereço absoluto de `path` no subdomínio de `tenant`, com o esquema e a porta de `SITE_URL`.
+
+    Serve aos e-mails, montados fora de requisição pelo worker. Sem campus, ou com `SITE_URL` fora do domínio
+    base, como o IP da rede local no desenvolvimento, o endereço é o próprio `SITE_URL`.
+    """
+    parts = urlsplit(settings.SITE_URL)
+    base = settings.TENANT_BASE_DOMAIN
+    hostname = parts.hostname or ''
+    if tenant is None or (hostname != base and not hostname.endswith(f'.{base}')):
+        return settings.SITE_URL.rstrip('/') + path
+    port = f':{parts.port}' if parts.port else ''
+    return f'{parts.scheme or "https"}://{tenant.slug}.{settings.TENANT_BASE_DOMAIN}{port}{path}'
 
 
 def resolve_tenant(host):

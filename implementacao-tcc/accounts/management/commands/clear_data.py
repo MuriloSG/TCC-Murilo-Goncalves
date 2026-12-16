@@ -4,6 +4,7 @@ from django.db import connection, transaction
 
 from accounts.utils import require_safe_database
 from schedule import public_cache
+from tenancy.models import Tenant
 
 KEPT_APPS = {'accounts', 'account', 'auth', 'contenttypes', 'sessions', 'tenancy'}
 
@@ -32,5 +33,6 @@ class Command(BaseCommand):
         quoted = ', '.join(connection.ops.quote_name(table) for table in tables)
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute(f'TRUNCATE {quoted} RESTART IDENTITY CASCADE')
-            public_cache.invalidate_on_commit()
+            for tenant_id in Tenant.objects.values_list('pk', flat=True):
+                public_cache.invalidate_on_commit(tenant_id)
         self.stdout.write(self.style.SUCCESS(f'{len(tables)} tabelas limpas. Os usuários foram mantidos.'))

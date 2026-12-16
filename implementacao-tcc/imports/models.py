@@ -13,7 +13,7 @@ from imports.definitions import RowError
 from imports.execution import comparable, run
 from imports.reader import SourceRow
 from tenancy.managers import TenantManager, TenantQuerySet, UnscopedManager
-from tenancy.models import TenantAwareModel
+from tenancy.models import Tenant, TenantAwareModel
 
 
 class ImportNotPending(ValidationError):
@@ -74,8 +74,13 @@ class ImportNotDeletable(ValidationError):
 
 class ImportQuerySet(TenantQuerySet):
     def due(self):
-        """Importações com operação pendente cuja próxima tentativa já venceu, na ordem da fila."""
-        return self.filter(operation__isnull=False, next_attempt_at__lte=timezone.now()).order_by('next_attempt_at', 'pk')
+        """Importações com operação pendente cuja próxima tentativa já venceu, na ordem da fila.
+
+        As de campus desativado esperam a reativação, sem consumir tentativas.
+        """
+        return self.filter(operation__isnull=False, next_attempt_at__lte=timezone.now()).exclude(
+            tenant_id__in=Tenant.objects.filter(is_active=False).values('pk'),
+        ).order_by('next_attempt_at', 'pk')
 
 
 class ImportManager(TenantManager.from_queryset(ImportQuerySet)):

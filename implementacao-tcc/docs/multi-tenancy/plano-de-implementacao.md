@@ -124,6 +124,14 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F5. Componentes transversais
 
+- **Situação:** **concluída em 16/12/2026.** Parte já tinha sido feita na F3 (workers em `tenant_context`, `enqueue` com o campus, auditoria por campus, configuração geral por campus e SMTP da plataforma). Na F5:
+  - o cache público tem chave e geração por campus; o `watch` de `User` invalida os campi dos vínculos da conta, e o `clear_data`, todos os campi;
+  - o `TenantScopeMiddleware` (`tenancy/asgi.py`) resolve o campus pelo host do handshake e recusa host sem campus; o consumidor exige vínculo ativo e o campus ativo da conta; o grupo é `notificacoes-<campus>-<usuário>`; a troca de campus encerra a conexão do campus anterior;
+  - as filas de e-mail e de importação deixam esperando os itens de campus desativado, sem consumir tentativas, até a reativação; os envios da plataforma seguem;
+  - o link do e-mail de senha usa o subdomínio do campus do envio, com o esquema e a porta de `SITE_URL` (`tenancy.hosts.site_url`), e o texto traz o nome do campus;
+  - o context processor `tenancy.context_processors.campus` leva o campus aos templates: o login mostra o nome do campus do host, e o cabeçalho mostra o perfil (ou "Administrador do campus") e a sigla do campus;
+  - nenhum comando de gestão precisou de `--tenant`: os que tocam dados de campus já recebem `--campus` (`create_superadmin`, `set_campus_admin`), os workers são globais e os demais tratam só de contas ou arquivos;
+  - o encerramento das conexões pelo bloqueio global da conta (`User.is_active`) fica para o painel da plataforma, que é quem o fará.
 - **Objetivo:** nada fora do ORM vaza entre campi.
 - **Alterações:** `schedule/public_cache.py` (chave e geração por campus; `watch` de `User` invalida os campi do usuário); `config/asgi.py` + `TenantScopeMiddleware`; `notices/consumers.py`, `notices/realtime.py` (grupo por campus); `outbox/models.py` (`enqueue` com tenant), `outbox/worker.py`, `accounts/emails.py` (`tenant_url`); `imports/worker.py`; `audit/context.py`, `audit/middleware.py`, `audit/views.py`; `system_settings/models.py` e views (geral por campus, SMTP da plataforma); comandos de gestão (`--tenant`); context processor e templates com nome do campus.
 - **Apps:** `schedule`, `notices`, `outbox`, `imports`, `audit`, `system_settings`, `accounts`, `ui`, `config`.

@@ -107,7 +107,7 @@ A conta opera um campus por vez, para que a mesma pessoa não trabalhe em Salina
 - Na primeira requisição sem campus ativo, o campus do host vira o ativo. Entrar pelo login de um campus também o torna o ativo: entrar é escolher o campus.
 - Passam sem a troca a própria confirmação, a saída e o calendário público.
 - Até a F4, a troca aceita qualquer campus ativo; a F4 passa a exigir o vínculo com o campus de destino antes de mostrar a confirmação (sem vínculo, "sem acesso").
-- A conexão WebSocket das notificações não passa pelo middleware; o canal por campus é da F5.
+- A conexão WebSocket das notificações não passa pelo middleware: desde a F5, o consumidor confere o vínculo e o campus ativo no handshake, e a troca de campus encerra a conexão do campus anterior.
 
 ## 6. Casos de borda
 

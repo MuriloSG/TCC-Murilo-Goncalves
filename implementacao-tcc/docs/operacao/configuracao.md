@@ -50,7 +50,7 @@ Implementação: `accounts.utils.require_safe_database`, chamada na primeira lin
 | `DJANGO_USE_X_FORWARDED_HOST` | `1` faz o Django ler o host de `X-Forwarded-Host`. Só se o proxy entregar o host público nesse cabeçalho e sempre o sobrescrever |
 | `DJANGO_DEFAULT_TENANT` | Slug do campus aberto por host fora do domínio base, como o IP da rede local no `make dev-network`. Só vale com `DEBUG`; definido, o `check --deploy` avisa (`tenancy.W001`) |
 | `DJANGO_LOG_LEVEL` | Nível dos loggers do projeto. Padrão e recomendado em produção: `INFO`. `DEBUG` inclui o traceback das falhas de importação |
-| `DJANGO_SITE_URL` | Base dos links nos e-mails enviados pelo worker (que não tem requisição) |
+| `DJANGO_SITE_URL` | Esquema e porta dos links nos e-mails enviados pelo worker (que não tem requisição); o host é o subdomínio do campus do envio. Fora do domínio base, como o IP da rede local, o endereço é usado como está |
 | `DJANGO_EMAIL_BACKEND` | Padrão: console. Para enviar de fato, `django.core.mail.backends.smtp.EmailBackend`. As credenciais vêm da interface, não de variáveis |
 | `DJANGO_REDIS_URL` | Usada pelo cache `default` (limites de tentativa do allauth), pelo cache público e pela camada do Channels. Vazia desliga o cache público (as telas consultam o banco), deixa os limites por processo e a camada em memória, com o aviso `notices.W001`. Sempre com senha (`redis://:senha@host:6379/0`); TLS (`rediss://`) quando o Redis não está na mesma rede privada da aplicação. O `check --deploy` recusa a senha padrão do `compose.yaml` (`system_settings.E002`) e avisa a URL sem senha (`system_settings.W001`) |
 | `REDIS_PASSWORD` | Só no `compose.yaml`: senha do container `redis` e da URL padrão. O padrão serve só ao desenvolvimento |

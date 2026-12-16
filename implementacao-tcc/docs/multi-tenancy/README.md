@@ -39,7 +39,7 @@ Esforço estimado: **≈ 380 horas** (316 + 20% de contingência), em 14 fases (
 | 13 | [seguranca-e-isolamento.md](seguranca-e-isolamento.md) | Modelo de ameaça, 30 cenários com controle e teste, riscos residuais |
 | 14 | [estrategia-de-testes.md](estrategia-de-testes.md) | Adaptação da suíte, matriz de cenários, limite de 700 testes |
 | 15 | [plano-de-implementacao.md](plano-de-implementacao.md) | Fases, dependências, riscos, critérios e horas |
-| 16 | [decisoes-arquiteturais.md](decisoes-arquiteturais.md) | ADR-01 a ADR-13 e a revisão crítica final |
+| 16 | [decisoes-arquiteturais.md](decisoes-arquiteturais.md) | ADR-01 a ADR-14 e a revisão crítica final |
 
 Ordem de leitura sugerida: 02 → 03 → 16 → 04 → 05 → 06 → demais.
 
@@ -62,7 +62,7 @@ Ordem de leitura sugerida: 02 → 03 → 16 → 04 → 05 → 06 → demais.
 3. **SMTP único da plataforma** (recomendado) ou por campus (ADR-11).
 4. **`username` continua global** (é o login institucional e liga o usuário ao docente).
 5. **Domínio `ifagenda.com.br`**: registro e DNS com CNAME flattening no apex (ou Cloudflare).
-6. **Plano Pro da Railway** (SMTP e limite de domínios).
+6. **Plano Pro da Railway** (SMTP e limite de domínios). Hospedagem na Railway confirmada em 16/12/2026, sem nginx (ADR-14).
 7. **Associação de conta existente** revela ao administrador do campus que o e-mail tem conta: aceitar ou trocar por convite (ADR-08).
 8. **Orçamento de testes**: manter o limite de 700 exige fundir testes atuais.
 9. **Cabeçalho `Host` na Railway**: confirmar em homologação se chega o nome público ou se é preciso `USE_X_FORWARDED_HOST`.

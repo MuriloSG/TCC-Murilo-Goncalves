@@ -111,7 +111,21 @@ Ex.: `agenda.salinas.ifnmg.edu.br`.
 - Sessão: o cookie de `.ifagenda.com.br` não vale em `ifnmg.edu.br`; usar o token de troca descrito na [troca de instituição](troca-de-instituicao.md#3-sessão-entre-subdomínios).
 - Este passo **não** é automático: cada domínio próprio exige ação no DNS e na Railway.
 
-## 9. Riscos
+## 9. Proxy reverso e réplicas
+
+Hospedagem definida em 16/12/2026: **Railway**. Não há nginx nem outro proxy próprio na frente da aplicação (ADR-14).
+
+- A borda da Railway faz TLS (inclusive o wildcard), redirecionamento HTTPS, WebSocket e repasse do host. Um nginx a mais seria outro serviço e outro salto, e precisaria preservar `Host`, os cabeçalhos de WebSocket e a cadeia de IPs confiáveis (`DJANGO_TRUSTED_PROXY_COUNT`), justamente o que identifica o campus.
+- Para escalar, usam-se **réplicas do serviço `web`**, balanceadas pela própria Railway. Condições, já atendidas pelo projeto ou listadas aqui:
+  - sessões no banco (padrão do Django), sem sticky session;
+  - **Redis obrigatório** com mais de uma réplica: o `InMemoryChannelLayer` só alcança conexões do mesmo processo, e o cache público precisa ser compartilhado;
+  - workers (`worker`, `import_worker`) já são seguros com várias instâncias (`select_for_update(skip_locked=True)`);
+  - o cache host → campus (60 s por processo) faz uma desativação de campus levar até 60 s para valer em todas as réplicas. Para efeito imediato, a chave do cache leva uma geração guardada no Redis (`tenancy:hosts:generation`), incrementada ao editar ou desativar um campus, no mesmo padrão de `schedule/public_cache.py`.
+- Limitação de taxa: a Railway não oferece regra de rate limit por rota. Os limites do allauth (login, recuperação de senha) continuam na aplicação, com o IP lido de `X-Real-IP`.
+
+Se a hospedagem mudar para VPS ou servidor do campus, o nginx passa a ser necessário (TLS com certificado wildcard por desafio DNS-01, `server_name .ifagenda.com.br`, `proxy_set_header Host $host`, `Upgrade`/`Connection` para WebSocket, sobrescrita de `X-Forwarded-For`/`X-Forwarded-Proto`, rate limit) e este documento precisa ser revisto.
+
+## 10. Riscos
 
 | Risco | Controle |
 |---|---|

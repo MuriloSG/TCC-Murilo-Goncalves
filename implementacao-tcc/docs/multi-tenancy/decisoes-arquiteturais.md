@@ -17,6 +17,7 @@ Formato: contexto, alternativas, decisão, consequências. Situação de todas: 
 | [ADR-11](#adr-11-smtp-da-plataforma-regras-gerais-por-campus) | SMTP da plataforma, regras gerais por campus |
 | [ADR-12](#adr-12-painel-global-em-app-próprio-com-urlconf-por-host) | Painel global em app próprio, URLConf por host |
 | [ADR-13](#adr-13-migração-de-salinas-em-janela-curta) | Migração de Salinas em janela curta |
+| [ADR-14](#adr-14-railway-sem-proxy-próprio) | Railway, sem proxy próprio |
 
 ---
 
@@ -148,6 +149,19 @@ Formato: contexto, alternativas, decisão, consequências. Situação de todas: 
 ## ADR-13. Migração de Salinas em janela curta
 
 **Decisão.** Uma janela de 15 a 30 min, com backup externo, migrations "adicionar nulo → preencher → exigir", verificação por SQL e rollback por migrations reversas ou restauração. A alternativa progressiva (três versões) fica documentada para o caso de a janela não ser possível.
+
+## ADR-14. Railway, sem proxy próprio
+
+**Contexto.** Avaliado colocar um nginx como balanceador antes da implementação. Hospedagem confirmada na Railway em 16/12/2026.
+
+| Alternativa | Avaliação |
+|---|---|
+| nginx na frente do `web` | Duplica o que a borda da Railway já faz (TLS wildcard, HTTPS, WebSocket); um salto e um serviço a mais; risco de perder o `Host` original ou de confiar no `X-Forwarded-For` errado |
+| **Borda da Railway + réplicas do `web`** | Balanceamento já incluído; nenhuma configuração extra de proxy |
+
+**Decisão.** Sem nginx. Escala por réplicas do `web`, com Redis obrigatório e cache host → campus invalidado por geração no Redis ([domínios, 9](dominios-e-infraestrutura.md#9-proxy-reverso-e-réplicas)).
+
+**Consequências.** Rate limit só na aplicação. Mudar de hospedagem reabre a decisão.
 
 ---
 

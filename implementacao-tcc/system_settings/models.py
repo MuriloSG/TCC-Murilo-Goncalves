@@ -145,11 +145,62 @@ def same_destination(value, host, port, security, username):
     )
 
 
+@dataclass(frozen=True)
+class GeneralSettings:
+    """Regras gerais de funcionamento; cada campo novo entra com um padrão, para valer sem gravação."""
+
+    manual_approval: bool = True
+
+    LABELS = {'manual_approval': 'aprovacao_manual'}
+
+    @classmethod
+    def from_value(cls, value):
+        defaults = cls()
+        data = {}
+        for field in fields(cls):
+            item = (value or {}).get(field.name, getattr(defaults, field.name))
+            if not isinstance(item, bool):
+                raise ValidationError(f'O valor de {field.name} precisa ser verdadeiro ou falso.')
+            data[field.name] = item
+        return cls(**data)
+
+    def to_value(self):
+        return {field.name: getattr(self, field.name) for field in fields(self)}
+
+    def audit_values(self):
+        return {self.LABELS[name]: item for name, item in self.to_value().items()}
+
+
 class SystemSettingQuerySet(models.QuerySet):
     def smtp(self):
         """Configuração SMTP pronta, ou None; lança ValidationError se a gravada for inválida."""
         setting = self.filter(kind=SystemSetting.Kind.SMTP).first()
         return None if setting is None else SmtpSettings.from_value(setting.value)
+
+    def general(self):
+        """Configurações gerais gravadas, ou os padrões quando ainda não foram salvas."""
+        setting = self.filter(kind=SystemSetting.Kind.GENERAL).first()
+        return GeneralSettings.from_value(setting.value if setting else {})
+
+    def save_general(self, **data):
+        """Grava as configurações gerais, com auditoria do valor anterior e do novo."""
+        with transaction.atomic(using=self.db):
+            setting = self.select_for_update().filter(kind=SystemSetting.Kind.GENERAL).first()
+            previous = GeneralSettings.from_value(setting.value if setting else {})
+            general = GeneralSettings.from_value(previous.to_value() | data)
+            created = setting is None
+            if created:
+                setting = self.model(kind=SystemSetting.Kind.GENERAL)
+            setting.value = general.to_value()
+            setting.save(using=self.db)
+            AuditLog.objects.record(
+                catalog.CREATE if created else catalog.UPDATE,
+                catalog.SETTINGS,
+                resource_id=setting.kind,
+                old_values=previous.audit_values(),
+                new_values=general.audit_values(),
+            )
+        return general
 
     def save_smtp(self, *, host, port, security, username, password, from_email):
         """Senha em branco mantém a gravada; sem usuário, a senha é apagada."""
@@ -207,6 +258,7 @@ class SystemSetting(models.Model):
 
     class Kind(models.TextChoices):
         SMTP = 'smtp', 'servidor de e-mail'
+        GENERAL = 'geral', 'configurações gerais'
 
     kind = models.CharField('tipo', max_length=30, choices=Kind.choices, unique=True)
     value = models.JSONField('valor', default=dict)
@@ -226,4 +278,4 @@ class SystemSetting(models.Model):
         SCHEMAS[self.kind].from_value(self.value)
 
 
-SCHEMAS = {SystemSetting.Kind.SMTP: SmtpSettings}
+SCHEMAS = {SystemSetting.Kind.SMTP: SmtpSettings, SystemSetting.Kind.GENERAL: GeneralSettings}

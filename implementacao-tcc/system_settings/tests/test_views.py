@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from accounts.tests.roles import management_role
+from audit.models import AuditLog
 from outbox.models import OutboxEntry
 from system_settings.models import PASSWORD_FOR_NEW_DESTINATION_MESSAGE, SystemSetting
 from system_settings.tests.base import SMTP_PASSWORD, configure_smtp
@@ -48,6 +49,23 @@ class SmtpViewTests(IsolatedCasesMixin, TestCase):
             self.assertRedirects(response, reverse('settings_email'), fetch_redirect_response=False)
             self.assertFalse(SystemSetting.objects.exists())
             self.assertContains(self.client.get(reverse('settings_email')), 'Configuração do servidor de e-mail excluída.')
+        with self.case('aprovação manual ligada por padrão'):
+            self.assertTrue(SystemSetting.objects.general().manual_approval)
+            page = self.client.get(reverse('settings_general'))
+            self.assertTrue(page.context['form'].initial['manual_approval'])
+            self.assertContains(page, 'role="switch"')
+        with self.case('desliga com auditoria'):
+            response = self.client.post(reverse('settings_general'), {})
+            self.assertRedirects(response, reverse('settings_general'), fetch_redirect_response=False)
+            self.assertFalse(SystemSetting.objects.general().manual_approval)
+            entry = AuditLog.objects.get(resource_id=SystemSetting.Kind.GENERAL)
+            self.assertEqual((entry.old_values, entry.new_values), ({'aprovacao_manual': True}, {'aprovacao_manual': False}))
+            self.assertContains(self.client.get(reverse('settings_general')), 'Configurações gerais salvas.')
+        with self.case('liga de novo pelo htmx, sem sair da página'):
+            SystemSetting.objects.save_general(manual_approval=False)
+            response = self.client.post(reverse('settings_general'), {'manual_approval': 'on'}, headers={'HX-Request': 'true'})
+            self.assertContains(response, 'Configurações gerais salvas.')
+            self.assertTrue(SystemSetting.objects.general().manual_approval)
 
     def test_refusals_appear_on_the_field(self):
         with self.case('servidor novo sem senha'):
@@ -71,3 +89,4 @@ class SmtpViewTests(IsolatedCasesMixin, TestCase):
                 self.assertNotContains(response, SystemSetting.objects.get().value['password'])
         form = self.client.get(reverse('settings_email_update')).context['form']
         self.assertNotIn('password', form.initial)
+

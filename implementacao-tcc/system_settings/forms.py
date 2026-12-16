@@ -46,3 +46,24 @@ class SmtpForm(forms.Form):
             password.help_text = 'Deixe em branco para manter a senha gravada. Ao mudar servidor, porta, segurança ou usuário, informe a senha de novo.'
         else:
             password.help_text = 'Exigida quando há usuário.'
+
+
+class SwitchField(forms.BooleanField):
+    """Liga e desliga: o rótulo de cada estado aparece ao lado da chave."""
+
+    def __init__(self, *, on_label='Ligado', off_label='Desligado', **kwargs):
+        kwargs.setdefault('required', False)
+        kwargs.setdefault('widget', forms.CheckboxInput(attrs={'role': 'switch'}))
+        super().__init__(**kwargs)
+        self.on_label, self.off_label = on_label, off_label
+
+
+class GeneralSettingsForm(forms.Form):
+    """Configurações gerais; cada regra nova entra como um campo aqui."""
+
+    manual_approval = SwitchField(
+        label='Aprovação manual das solicitações',
+        on_label='Manual',
+        off_label='Automática',
+        help_text='Desligada, a solicitação com horário disponível é aprovada no envio, sem análise.',
+    )

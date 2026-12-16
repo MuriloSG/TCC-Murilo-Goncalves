@@ -33,7 +33,7 @@ As colunas A e D mostram o que a carga inicial concede aos perfis de exemplo `AD
 | `NOTIFICACAO.PUBLICAR` | Publicar notificações | ✓ | |
 | `PAINEL.VISUALIZAR` | Ver o painel administrativo | ✓ | |
 | `RELATORIO.VISUALIZAR` | Ver os relatórios | ✓ | |
-| `CONFIGURACAO.EDITAR` | Editar as configurações do sistema (servidor de e-mail) | reservada | |
+| `CONFIGURACAO.EDITAR` | Editar as configurações do sistema (gerais e servidor de e-mail) | reservada | |
 | `ENSALAMENTO.VISUALIZAR` | Consultar a Grade do ensalamento | ✓ | |
 | `ENSALAMENTO.IMPORTAR` | Importar o ensalamento | ✓ | |
 | `ENSALAMENTO.EXCLUIR_IMPORTACAO` | Excluir importações de ensalamento descartadas, com erros ou que falharam | ✓ | |
@@ -117,7 +117,7 @@ Risco aceito: quem cobre as permissões das duas contas pode mover o vínculo de
 | | Notificações | `NOTIFICACAO.PUBLICAR` |
 | Administração | Usuários | `USUARIO.VISUALIZAR` ou, sem ela, `USUARIO.IMPORTAR` (abre as importações de usuários) |
 | | Perfis e permissões, Auditoria | `PERFIL.VISUALIZAR`, `AUDITORIA.VISUALIZAR` |
-| Configurações | E-mail | `CONFIGURACAO.EDITAR` |
+| Configurações | Gerais, E-mail | `CONFIGURACAO.EDITAR` |
 
 As importações de usuários abrem pelo botão "Importações" da lista de usuários, mostrado com `USUARIO.IMPORTAR`, ou pelo item Usuários do menu para quem tem `USUARIO.IMPORTAR` sem `USUARIO.VISUALIZAR`. O menu só indica o caminho: cada tela exige a própria permissão no servidor. `USUARIO.IMPORTAR` não libera a lista nem o cadastro de usuários, e excluir uma importação exige `USUARIO.EXCLUIR_IMPORTACAO`.
 

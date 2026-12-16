@@ -16,7 +16,10 @@ from bookings.occupancy import find_conflict
 from bookings.tests.base import FRIDAY, REQUESTER, REVIEWER, THURSDAY, frozen_clock, semester_with_lesson, space, submit, user_with
 from audit import catalog as audit_catalog
 from audit.models import AuditLog
+from notices import catalog as notice_catalog
+from notices.models import Notification
 from schedule.models import Allocation
+from system_settings.models import SystemSetting
 
 Status = BookingRequest.Status
 
@@ -51,6 +54,21 @@ class SubmitTests(BookingTestCase):
         with self.case('não ocupa o horário'):
             submit(self.ana, self.lab)
             self.assertEqual(submit(self.bruno, self.lab).status, Status.PENDING)
+        with self.case('sem aprovação manual, aprova e ocupa no envio'):
+            SystemSetting.objects.save_general(manual_approval=False)
+            request = submit(self.ana, self.lab, THURSDAY, time(16, 0), time(18, 0))
+            self.assertEqual(request.status, Status.APPROVED)
+            self.assertTrue(request.approved_automatically)
+            booking = Booking.objects.get(request=request)
+            self.assertEqual((booking.space, booking.approved_by), (self.lab, None))
+            entry = AuditLog.objects.filter(action=audit_catalog.APPROVE, resource_id=request.pk).get()
+            self.assertEqual(entry.new_values['aprovacao'], 'automatica')
+            self.assertTrue(Notification.objects.filter(recipient=self.ana, type=notice_catalog.BOOKING_APPROVED).exists())
+            self.assertFalse(Notification.objects.filter(recipient=self.reviewer, type=notice_catalog.BOOKING_REQUESTED).exists())
+            with self.assert_refused(SlotUnavailable):
+                submit(self.bruno, self.lab, THURSDAY, time(17, 0), time(18, 0))
+            SystemSetting.objects.save_general(manual_approval=True)
+            self.assertEqual(submit(self.bruno, self.other_lab).status, Status.PENDING)
 
     def test_invalid_data_is_refused(self):
         with self.case('descrição'):

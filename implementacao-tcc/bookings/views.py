@@ -299,6 +299,8 @@ def history_of(request):
             events.append(event('Alternativa sugerida', 'arrow-left-right', 'warning', who, moment))
         else:
             events.append(event('Aprovada', 'check', 'success', who, moment))
+    elif request.approved_automatically:
+        events.append(event('Aprovada automaticamente', 'check', 'success', None, request.decided_at))
     if request.responded_at:
         if request.status in (Status.APPROVED, Status.CANCELLED):
             events.append(event('Alternativa aceita', 'check', 'success', request.requested_by, request.responded_at))

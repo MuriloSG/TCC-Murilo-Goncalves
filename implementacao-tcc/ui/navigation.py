@@ -67,6 +67,7 @@ MENU = (
         MenuItem('Auditoria', 'scroll-text', 'audit_', (('AUDITORIA.VISUALIZAR', 'audit_log_list'),)),
     )),
     MenuGroup('Configurações', 'wrench', (
+        MenuItem('Gerais', 'list-checks', 'settings_general', (('CONFIGURACAO.EDITAR', 'settings_general'),)),
         MenuItem('E-mail', 'mail', 'settings_email', (('CONFIGURACAO.EDITAR', 'settings_email'),)),
     )),
 )

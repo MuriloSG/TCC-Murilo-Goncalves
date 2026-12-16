@@ -37,7 +37,7 @@ O ensalamento não é alterado pela Agenda. São três conceitos em tabelas sepa
 
 ## Fluxo
 
-1. **Solicitar** (`BookingRequest.objects.prepare` e `submit`): o curso, a disciplina e a turma são opcionais e vêm de todos os vínculos atuais do semestre da data, de qualquer docente. A data precisa ser de segunda a sexta (`check_weekday`); o calendário do campo já desabilita sábado e domingo. O primeiro envio mostra a revisão sem gravar; a confirmação grava a solicitação `PENDENTE` e notifica quem analisa. Nenhum horário é reservado nesse momento.
+1. **Solicitar** (`BookingRequest.objects.prepare` e `submit`): o curso, a disciplina e a turma são opcionais e vêm de todos os vínculos atuais do semestre da data, de qualquer docente. A data precisa ser de segunda a sexta (`check_weekday`); o calendário do campo já desabilita sábado e domingo. O primeiro envio mostra a revisão sem gravar; a confirmação grava a solicitação `PENDENTE` e notifica quem analisa. Nenhum horário é reservado nesse momento. Com a aprovação manual desligada em **Configurações > Gerais**, a solicitação com horário disponível sai `APROVADA` no próprio envio (`approve_automatically`): o espaço é travado, o `Booking` é criado sem `approved_by`, a solicitação fica sem `decided_by`, a auditoria registra `aprovacao: automatica`, só o solicitante é avisado e o histórico mostra "Aprovada automaticamente".
 2. **Analisar**: quem tem `AGENDA.ANALISAR`
    - aprova (`approve`): confere o conflito de novo, trava o espaço e cria o `Booking` com o horário original;
    - rejeita (`reject`): motivo obrigatório;
@@ -50,6 +50,7 @@ O ensalamento não é alterado pela Agenda. São três conceitos em tabelas sepa
 stateDiagram-v2
     [*] --> PENDENTE: solicitar
     PENDENTE --> APROVADA: aprovar
+    [*] --> APROVADA: solicitar sem aprovação manual
     PENDENTE --> REJEITADA: rejeitar
     PENDENTE --> ALTERNATIVA_SUGERIDA: sugerir
     ALTERNATIVA_SUGERIDA --> ALTERNATIVA_SUGERIDA: sugerir de novo

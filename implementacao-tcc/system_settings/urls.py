@@ -5,6 +5,11 @@ from system_settings import views
 
 urlpatterns = [
     path(
+        'configuracoes/gerais/',
+        login_required(views.GeneralSettingsView.as_view()),
+        name='settings_general',
+    ),
+    path(
         'configuracoes/email/',
         login_required(views.SmtpDetailView.as_view()),
         name='settings_email',

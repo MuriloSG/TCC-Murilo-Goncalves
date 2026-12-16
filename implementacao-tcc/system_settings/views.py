@@ -1,16 +1,17 @@
-"""Tela do servidor de e-mail; a senha gravada nunca entra no contexto."""
+"""Telas de configuração: gerais e servidor de e-mail; a senha gravada nunca entra no contexto."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
-from django.views.generic import TemplateView
+from django.views.generic import FormView, TemplateView
 
 from accounts import permissions
+from accounts.utils import add_operation_error
 from accounts.views import ConfirmedActionView, OperationFormView
 from audit import catalog
 from outbox.models import OutboxEntry
-from system_settings.forms import SmtpForm
+from system_settings.forms import GeneralSettingsForm, SmtpForm
 from system_settings.models import Security, SystemSetting
 
 
@@ -87,3 +88,32 @@ class SmtpClearView(ConfirmedActionView):
     def perform(self):
         SystemSetting.objects.clear_smtp()
         messages.success(self.request, 'Configuração do servidor de e-mail excluída.')
+
+
+class GeneralSettingsView(FormView):
+    """Configurações gerais na própria página, sem modal."""
+
+    permission_required = permissions.SETTINGS_EDIT
+    audit_resource = catalog.SETTINGS
+    form_class = GeneralSettingsForm
+    template_name = 'system_settings/general_detail.html'
+    success_url = reverse_lazy('settings_general')
+
+    def get_initial(self):
+        return SystemSetting.objects.general().to_value()
+
+    def get_context_data(self, **kwargs):
+        setting = SystemSetting.objects.filter(kind=SystemSetting.Kind.GENERAL).first()
+        return super().get_context_data(setting=setting, **kwargs)
+
+    def form_valid(self, form):
+        """Pelo htmx, devolve a página com a mensagem no topo, sem recarregar; sem ele, redireciona."""
+        try:
+            SystemSetting.objects.save_general(**form.cleaned_data)
+        except ValidationError as error:
+            add_operation_error(form, error)
+            return self.form_invalid(form)
+        messages.success(self.request, 'Configurações gerais salvas.')
+        if self.request.htmx:
+            return self.render_to_response(self.get_context_data(form=self.get_form_class()(initial=self.get_initial())))
+        return super().form_valid(form)

@@ -19,6 +19,7 @@ from bookings import notifications
 from bookings.occupancy import conflict_message, find_conflict
 from notices.events import announce
 from schedule.models import Space, TeachingAssignment
+from system_settings.models import SystemSetting
 
 DESCRIPTION_MAX_LENGTH = 500
 REASON_MAX_LENGTH = 500
@@ -185,8 +186,11 @@ class BookingRequestManager(models.Manager):
         self, user, space, day, start, end, description, student_count=None, semester=None, assignment=None,
         requester=None, course=None, subject=None,
     ):
-        """Cria a solicitação `PENDENTE` sem ocupar o horário."""
+        """Cria a solicitação `PENDENTE`; sem aprovação manual, ela sai `APROVADA` e o horário é ocupado na hora."""
         with transaction.atomic():
+            automatic = not SystemSetting.objects.general().manual_approval
+            if automatic and space is not None:
+                space = Space.objects.select_for_update().get(pk=space.pk)
             request = self.prepare(
                 user, space, day, start, end, description, student_count, semester, assignment, requester, course, subject,
             )
@@ -209,7 +213,10 @@ class BookingRequestManager(models.Manager):
                 values['solicitante'] = request.requested_by.username
                 values['criada_por'] = user.username or user.email
             AuditLog.objects.record(catalog.CREATE, catalog.BOOKING_REQUEST, resource_id=request.pk, new_values=values)
-            announce(notifications.REQUESTED, request=request)
+            if automatic:
+                request.approve_automatically(space)
+            else:
+                announce(notifications.REQUESTED, request=request)
         return request
 
 
@@ -344,6 +351,19 @@ class BookingRequest(models.Model):
             Booking.objects.book(current, space, current.date, current.start_time, current.end_time, user)
             announce(notifications.APPROVED, request=current)
         self.refresh_from_db()
+
+    def approve_automatically(self, space):
+        """Aprova no envio, sem revisor: `decided_by` fica vazio e marca a aprovação automática."""
+        self.status = self.Status.APPROVED
+        self.decided_at = timezone.now()
+        self.save(update_fields=['status', 'decided_at'])
+        record_transition(catalog.APPROVE, self, self.Status.PENDING, aprovacao='automatica')
+        Booking.objects.book(self, space, self.date, self.start_time, self.end_time, None)
+        announce(notifications.APPROVED, request=self)
+
+    @property
+    def approved_automatically(self):
+        return self.decided_at is not None and self.decided_by_id is None and not self.has_suggestion
 
     def reject(self, user, reason):
         """Rejeita a solicitação pendente ou com alternativa, com o motivo obrigatório."""
@@ -561,7 +581,7 @@ class Booking(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+', verbose_name='solicitante',
     )
     approved_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+', verbose_name='aprovado por',
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+', null=True, blank=True, verbose_name='aprovado por',
     )
     created_at = models.DateTimeField('criado em', auto_now_add=True)
 

@@ -1,0 +1,39 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Configurações gerais{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span>Configurações</span></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">Gerais</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Configurações gerais</h1>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <form id="configuracoes-gerais" method="post" novalidate
+        hx-post="{% url 'settings_general' %}" hx-trigger="change" hx-target="#conteudo" hx-select="#conteudo" hx-swap="outerHTML">
+    {% csrf_token %}
+    {% include "ui/forms/form_errors.html" %}
+    <section class="card" aria-labelledby="agendamentos">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="agendamentos">Agendamentos</h2>
+        </div>
+      </div>
+      <div class="card-body">
+        <div>
+          {{ form.manual_approval.as_field_group }}
+        </div>
+        <noscript><button class="btn-primary" type="submit">{% icon "check" %}Salvar configurações</button></noscript>
+      </div>
+    </section>
+  </form>
+{% endblock %}

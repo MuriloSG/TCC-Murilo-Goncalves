@@ -3,8 +3,10 @@
 
   // A dica é posicionada em relação à tela, para não ser cortada por modal, tabela ou outro contêiner com rolagem.
   // Fica acima do elemento e passa para baixo quando não há espaço; nunca sai pelas laterais.
+  // Só uma dica por vez: a do foco (ex.: devolvido ao botão que abriu um modal) some quando o mouse mostra outra.
   var GAP = 4;
   var EDGE = 8;
+  var current = null;
 
   function tipOf(target) {
     var host = target.closest && target.closest("a, button, [tabindex], .hint, .icon-btn");
@@ -21,6 +23,7 @@
     tip.style.position = "fixed";
     tip.style.translate = "none";
     tip.style.bottom = "auto";
+    tip.style.right = "auto";
     tip.style.left = "0px";
     tip.style.top = "0px";
     var width = tip.offsetWidth;
@@ -39,22 +42,32 @@
   }
 
   function reset(pair) {
-    ["position", "translate", "bottom", "left", "top"].forEach(function (prop) {
+    ["position", "translate", "bottom", "right", "left", "top"].forEach(function (prop) {
       pair.tip.style.removeProperty(prop);
     });
   }
 
   function show(event) {
     var pair = tipOf(event.target);
-    if (pair) {
-      place(pair);
+    if (!pair) {
+      return;
     }
+    if (current && current.tip !== pair.tip) {
+      current.tip.classList.add("is-suppressed");
+      reset(current);
+    }
+    pair.tip.classList.remove("is-suppressed");
+    current = pair;
+    place(pair);
   }
 
   function hide(event) {
     var pair = tipOf(event.target);
     if (pair && !pair.host.contains(event.relatedTarget)) {
       reset(pair);
+      if (current && current.tip === pair.tip) {
+        current = null;
+      }
     }
   }
 

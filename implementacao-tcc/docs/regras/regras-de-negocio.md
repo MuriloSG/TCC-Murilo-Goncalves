@@ -134,6 +134,7 @@ Regras do ciclo de vida em [motor de importação](../arquitetura/motor-de-impor
 | Fim depois do início; início no futuro; espaço ativo | `check_slot` |
 | Conflito: intervalo semiaberto `[início, fim)`. Há conflito com aula que ocorre na data (fora as canceladas) ou com agendamento aprovado. `14:00–15:00` não conflita com `15:00–16:00` | `bookings.occupancy.find_conflict` |
 | A solicitação não reserva o horário. A disponibilidade é conferida de novo na aprovação e no aceite da alternativa, com o espaço travado | `approve`, `accept_suggestion` |
+| Aprovação manual é o padrão. Desligada nas configurações gerais, a solicitação com horário disponível é aprovada no envio e cria o agendamento na mesma transação, sem revisor; horário ocupado continua recusado | `GeneralSettings.manual_approval`, `BookingRequestManager.submit`, `approve_automatically` |
 | O banco impede dois agendamentos sobrepostos no mesmo espaço | `ExclusionConstraint` `booking_no_overlap` (extensão `btree_gist`) |
 | Rejeitar exige motivo | `reject` |
 | A alternativa precisa mudar espaço, data ou horário e estar disponível no momento | `suggest` |

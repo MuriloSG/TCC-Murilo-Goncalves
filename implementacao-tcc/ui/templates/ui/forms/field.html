@@ -5,6 +5,8 @@
     {{ field }}
     {% include "ui/forms/errors.html" %}
   </fieldset>
+{% elif field.widget_type == "checkbox" and field.field.on_label %}
+  {% include "ui/forms/switch.html" %}
 {% elif field.widget_type == "checkbox" %}
   <div>
     <div class="check">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label></div>

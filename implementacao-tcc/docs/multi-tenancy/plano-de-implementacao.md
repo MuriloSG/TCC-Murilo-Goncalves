@@ -1,0 +1,181 @@
+# Plano de implementação
+
+As fases da sugestão inicial foram reordenadas pelas dependências encontradas no código. Duas diferenças principais:
+
+1. **A identificação por subdomínio vem antes da migração de Salinas.** O filtro global sem contexto lança exceção, então a suíte e a aplicação só funcionam depois que algo define o contexto (middleware e mixin de testes).
+2. **A autorização por vínculo vem junto com a migração dos models**, porque `UserRole` é substituída por `Membership.role` e o perfil (`Role`) passa a ser do campus.
+
+Cada fase termina com a suíte verde e pode ser revisada em separado (um PR por fase).
+
+As estimativas consideram um desenvolvedor que conhece Django e o projeto. A base para o dimensionamento está no [diagnóstico](diagnostico-atual.md): 27 models, ≈ 20 managers/querysets, ≈ 240 consultas fora dos models, 97 views protegidas, 700 testes e 3 processos.
+
+## Visão geral
+
+| Fase | Nome | Depende de | Horas |
+|---|---|---|---|
+| F0 | Preparação e decisões | — | 6 |
+| F1 | Núcleo `tenancy`: `Tenant`, contexto, managers, `TenantAwareModel` | F0 | 24 |
+| F2 | Contexto na requisição e nos testes | F1 | 24 |
+| F3 | Models tenant-aware, migrations e Salinas | F1, F2 | 40 |
+| F4 | `Membership` e autorização por vínculo | F3 | 36 |
+| F5 | Componentes transversais (cache, tempo real, workers, e-mails, auditoria, configurações, comandos) | F3, F4 | 32 |
+| F6 | Troca de instituição e páginas do apex | F4 | 16 |
+| F7 | Administração do campus | F4 | 28 |
+| F8 | Administração global e provisionamento | F4, F5 | 40 |
+| F9 | Endurecimento de segurança | F3–F8 | 24 |
+| F10 | Infraestrutura Railway e domínio | F0 (paralela) | 10 |
+| F11 | Homologação | F9, F10 | 16 |
+| F12 | Produção e migração de Salinas | F11 | 8 |
+| F13 | Contração (`UserRole`) e documentação | F12 | 12 |
+| | **Subtotal** | | **316** |
+| | Contingência (20%) | | 64 |
+| | **Total** | | **≈ 380 h** |
+
+Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 → F12. F6, F7 e F10 correm em paralelo depois de F4 (F10 a qualquer momento).
+
+---
+
+## F0. Preparação e decisões
+
+- **Objetivo:** fechar as decisões abertas antes de escrever código.
+- **Alterações:** nenhuma no código. Registrar respostas no [README](README.md#pontos-a-confirmar).
+- **Decisões:** Salinas em produção ou não; perfis por campus (ADR-06); SMTP da plataforma; `username` global; domínio `ifagenda.com.br` registrado; plano Pro da Railway.
+- **Riscos:** começar sem a decisão de perfis obriga a refazer F3/F4.
+- **Critério de conclusão:** decisões registradas.
+- **Horas:** 6.
+
+## F1. Núcleo `tenancy`
+
+- **Objetivo:** mecanismo de isolamento pronto e testado isoladamente, ainda sem uso pelos models.
+- **Alterações:** app `tenancy` com `Tenant`, `context.py` (`tenant_context`, `platform_scope`, `current_tenant`), `expressions.py` (`CurrentTenantId`), `managers.py` (`TenantQuerySet`, `TenantManager`, `UnscopedManager`), `TenantAwareModel`, exceções, check `tenancy.E001`, `testing.py`.
+- **Apps/models:** `tenancy` (novo); `config/settings.py` (`INSTALLED_APPS`).
+- **Arquivos:** `tenancy/*`, `config/settings.py`.
+- **Riscos:** semântica da expressão tardia em casos raros (`union`, `values()` + `distinct`); cobrir nos testes.
+- **Critério de conclusão:** testes do 4.2 de [testes](estrategia-de-testes.md#42-filtro-global) verdes usando models de teste (`tenancy/tests/models.py`).
+- **Testes:** filtro, escrita, ausência de contexto, aninhamento, async.
+- **Horas:** 24. É código pequeno, mas é o coração da segurança e precisa de testes exaustivos.
+
+## F2. Contexto na requisição e nos testes
+
+- **Objetivo:** toda requisição e todo teste rodam com campus definido.
+- **Alterações:** `TenantMiddleware` (host → campus, URLConf por host, 404), settings novos ([domínios, 5](dominios-e-infraestrutura.md#5-variáveis-de-ambiente-novas)), suporte a `*.localhost`, `TenantTestMixin` nas classes base de teste, `HTTP_HOST` nos clientes de teste.
+- **Apps:** `tenancy`, `config`, testes de todos os apps (só classes base e helpers).
+- **Arquivos:** `tenancy/middleware.py`, `config/settings.py`, `config/urls.py` (+ `config/urls_public.py`), `config/testing.py`, `accounts/tests/roles.py`, `bookings/tests/base.py`, `system_settings/tests/base.py`, `.env.example`, `compose.yaml`, `Makefile` (`dev-network`).
+- **Dependências:** F1.
+- **Riscos:** testes que montam URL absoluta com `SITE_URL` ou `testserver`.
+- **Critério de conclusão:** suíte verde com o middleware ativo (models ainda sem tenant, então o filtro ainda não atua).
+- **Horas:** 24.
+
+## F3. Models tenant-aware, migrations e Salinas
+
+- **Objetivo:** todos os models de campus com `tenant`, filtrados e com unicidades por campus; Salinas criado e dados preenchidos.
+- **Alterações:** herança em `NamedRecord` e nos models da [classificação](tenant-e-heranca-de-models.md#31-pertencentes-a-um-campus); bases de managers/querysets; `AllocationTeacher`; `AuditLog`, `OutboxEntry`, `SystemSetting` especiais; migrations 1–4 e 6 da [migração](migracao-campus-salinas.md#2-ordem-das-migrations); `Role` por campus.
+- **Apps:** `schedule`, `bookings`, `imports`, `notices`, `audit`, `outbox`, `system_settings`, `accounts` (só `Role`/`RolePermission`).
+- **Arquivos:** `*/models.py`, `*/migrations/00xx_*`, `tenancy/migrations/*`.
+- **Dependências:** F1, F2.
+- **Riscos:** `QuerySet.as_manager()` esquecido (o check pega); `bulk_create` com FKs por id; nomes de restrições da tabela M2M; `accounts/migrations/0001_initial.py` cria perfis sem campus.
+- **Critério de conclusão:** `check` sem erros; suíte verde; script de integridade zerado numa cópia da base.
+- **Testes:** regressão completa + migração (4.7 de [testes](estrategia-de-testes.md#47-migração)).
+- **Horas:** 40. São 21 models tenant-aware e 3 especiais, ≈ 20 managers, 8 restrições trocadas e as migrations de dados, que precisam de reversas.
+
+## F4. `Membership` e autorização por vínculo
+
+- **Objetivo:** permissões, administração e continuidade por campus.
+- **Alterações:** `Membership` + migration 5; `MembershipMiddleware`; `User.has_perm`/`effective_permissions`/`role`/`covers` por vínculo; `UserQuerySet.with_permission`/`with_administrative_capability` por campus; `lock_tenant_memberships`; `register`, `change_role`, `deactivate`, `reactivate`, `update_details` (regra 6.2); `check_role_assignable`/`check_account_manageable`; `accounts/views.py`, `accounts/forms.py`, `accounts/imports.py`; `notices/models.py:57`; `bookings/notifications.py:44`; permissões reservadas.
+- **Apps:** `accounts`, `tenancy`, `notices`, `bookings`.
+- **Arquivos:** `accounts/models.py`, `accounts/permissions.py`, `accounts/views.py`, `accounts/forms.py`, `accounts/imports.py`, `accounts/middleware.py` (sem mudança de forma), `tenancy/models.py`, `tenancy/middleware.py`.
+- **Dependências:** F3.
+- **Riscos:** `accounts` tem 165 testes; muitos dependem de "superadmin passa em tudo". A regra de continuidade é a mais delicada.
+- **Critério de conclusão:** testes 4.3 e 4.5 verdes; matriz de rotas sem regressão.
+- **Horas:** 36. É o maior volume de regra de negócio alterada.
+
+## F5. Componentes transversais
+
+- **Objetivo:** nada fora do ORM vaza entre campi.
+- **Alterações:** `schedule/public_cache.py` (chave e geração por campus; `watch` de `User` invalida os campi do usuário); `config/asgi.py` + `TenantScopeMiddleware`; `notices/consumers.py`, `notices/realtime.py` (grupo por campus); `outbox/models.py` (`enqueue` com tenant), `outbox/worker.py`, `accounts/emails.py` (`tenant_url`); `imports/worker.py`; `audit/context.py`, `audit/middleware.py`, `audit/views.py`; `system_settings/models.py` e views (geral por campus, SMTP da plataforma); comandos de gestão (`--tenant`); context processor e templates com nome do campus.
+- **Apps:** `schedule`, `notices`, `outbox`, `imports`, `audit`, `system_settings`, `accounts`, `ui`, `config`.
+- **Dependências:** F3, F4.
+- **Riscos:** worker processando item de campus desativado; e-mails antigos na fila sem tenant (preenchidos com Salinas na migração).
+- **Critério de conclusão:** testes de workers, WebSocket e cache com dois campi verdes.
+- **Horas:** 32. São muitos pontos pequenos espalhados por 9 apps.
+
+## F6. Troca de instituição e páginas do apex
+
+- **Objetivo:** usuário com vários vínculos troca de campus; apex com página institucional e login central.
+- **Alterações:** view `trocar-campus` (POST), seletor no cabeçalho (`ui/`), página "sem acesso", página do apex com lista de campi do usuário, `SESSION_COOKIE_DOMAIN`, auditoria `TROCA_CAMPUS`.
+- **Apps:** `tenancy`, `ui`, `config`.
+- **Dependências:** F4.
+- **Riscos:** `next` aberto a redirecionamento externo.
+- **Critério de conclusão:** testes 4.4 verdes.
+- **Horas:** 16.
+
+## F7. Administração do campus
+
+- **Objetivo:** administrador do campus gerencia vínculos e identidade.
+- **Alterações:** telas de usuários adaptadas a vínculos; promover/rebaixar administrador; `/admin/` (índice); `/admin/campus/` (identidade visual); logotipo (storage + `Pillow`); textos de Salinas trocados pelo context processor; regras de texto (`ui/text_rules.py`).
+- **Apps:** `accounts`, `tenancy`, `ui`, `system_settings`.
+- **Dependências:** F4 (e F5 para o context processor).
+- **Riscos:** upload de imagem (validação, SVG malicioso; preferir PNG); `ui/tests` que conferem textos fixos.
+- **Critério de conclusão:** administrador de um campus gerencia vínculos sem alcançar outro campus.
+- **Horas:** 28 (8 delas para armazenamento e upload do logotipo).
+
+## F8. Administração global e provisionamento
+
+- **Objetivo:** painel em `admin.` e cadastro de campi.
+- **Alterações:** app `platform_admin` (URLConf, telas de campi, administradores, contas, indicadores, auditoria, SMTP); `provision_tenant` e comando `create_tenant`; `accounts/initial_roles.py`; reautenticação; matriz de rotas da plataforma.
+- **Apps:** `platform_admin` (novo), `tenancy`, `accounts`, `system_settings`, `audit`.
+- **Dependências:** F4, F5.
+- **Riscos:** confundir papéis; contas sendo editadas por dois caminhos (plataforma e campus).
+- **Critério de conclusão:** criar um campus pela tela, receber o e-mail e entrar como administrador no novo subdomínio.
+- **Horas:** 40. São cerca de 10 telas novas no padrão de `ui/`, com testes.
+
+## F9. Endurecimento de segurança
+
+- **Objetivo:** defesa em profundidade.
+- **Alterações:** FKs compostas por `RunSQL` nas relações críticas ([filtro, 7.1](filtro-global-e-tenant-context.md#7-defesa-em-profundidade-no-postgresql-fase-de-endurecimento)); teste de todas as rotas com `pk`; testes de varredura; revisão dos cenários S-01 a S-30; avaliação (medição) de RLS.
+- **Apps:** todos os de campus; `tenancy`.
+- **Dependências:** F3 a F8.
+- **Riscos:** FK composta exige `UNIQUE (tenant_id, id)` em cada tabela-alvo; migrations reversas precisam removê-las.
+- **Critério de conclusão:** [segurança](seguranca-e-isolamento.md) sem cenário sem teste.
+- **Horas:** 24.
+
+## F10. Infraestrutura Railway e domínio
+
+- **Objetivo:** wildcard funcionando em homologação e produção.
+- **Alterações:** DNS (apex, wildcard, `_acme-challenge`, TXT), domínios no serviço `web`, variáveis, teste do cabeçalho `Host` ([domínios, 3](dominios-e-infraestrutura.md#3-railway)), backup agendado.
+- **Dependências:** F0. Pode começar cedo (propagação de até 72 h).
+- **Riscos:** provedor sem CNAME flattening no apex; Cloudflare com proxy no `_acme-challenge`.
+- **Critério de conclusão:** `https://qualquer.homolog…` responde com certificado válido.
+- **Horas:** 10.
+
+## F11. Homologação
+
+- **Objetivo:** validar com dois campi e usuários reais de teste.
+- **Alterações:** nenhuma de código; roteiro da [estratégia de testes, 6](estrategia-de-testes.md#6-homologação-manual); ensaio completo da migração numa cópia restaurada da base de Salinas, cronometrado.
+- **Dependências:** F9, F10.
+- **Critério de conclusão:** roteiro sem falhas; tempo da janela conhecido.
+- **Horas:** 16.
+
+## F12. Produção e migração de Salinas
+
+- **Objetivo:** Salinas no novo modelo, sem perda.
+- **Alterações:** janela da [migração, 5.1](migracao-campus-salinas.md#51-recomendada-janela-curta).
+- **Riscos:** os do rollback; minimizados pelo ensaio em F11.
+- **Critério de conclusão:** verificações da [migração, 8](migracao-campus-salinas.md#8-verificação-de-integridade) aprovadas.
+- **Horas:** 8 (preparo, janela e acompanhamento no dia seguinte).
+
+## F13. Contração e documentação
+
+- **Objetivo:** remover o que ficou para trás e atualizar a documentação do projeto.
+- **Alterações:** migration 7 (remove `UserRole`); atualizar `docs/arquitetura`, `docs/regras/permissoes.md`, `docs/operacao/*`, `docs/decisoes/README.md` (novas decisões), DER (`make er-diagram`).
+- **Dependências:** F12 estável (duas semanas sem rollback).
+- **Horas:** 12.
+
+## Marcos
+
+| Marco | Fases | Entrega |
+|---|---|---|
+| M1 – Isolamento interno | F0–F5 | Sistema funciona como hoje para Salinas, já com campus em todos os dados |
+| M2 – Multi-campus | F6–F8 | Campi novos podem ser criados e usados |
+| M3 – Produção | F9–F12 | Salinas migrado; plataforma aberta a novos campi |
+| M4 – Limpeza | F13 | Dívida de transição removida |

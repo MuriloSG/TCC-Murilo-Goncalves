@@ -26,6 +26,7 @@ ACCEPT = 'ACEITAR'
 DECLINE = 'RECUSAR'
 CANCEL = 'CANCELAR'
 WITHDRAW = 'DESISTIR'
+SWITCH_TENANT = 'TROCAR_CAMPUS'
 
 ACTION_LABELS = {
     LOGIN: 'Entrada',
@@ -54,6 +55,7 @@ ACTION_LABELS = {
     DECLINE: 'Recusa da alternativa',
     CANCEL: 'Cancelamento',
     WITHDRAW: 'Desistência',
+    SWITCH_TENANT: 'Troca de campus',
 }
 
 AUTHENTICATION = 'AUTENTICACAO'
@@ -108,6 +110,7 @@ ORIGIN_LABELS = {
 
 FIELD_LABELS = {
     'name': 'Nome',
+    'campus': 'Campus',
     'email': 'E-mail',
     'role': 'Perfil',
     'code': 'Código',

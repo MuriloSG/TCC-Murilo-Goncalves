@@ -93,10 +93,19 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 - **Testes:** regressão completa + migração (4.7 de [testes](estrategia-de-testes.md#47-migração)).
 - **Horas:** 40. São 21 models tenant-aware e 3 especiais, ≈ 20 managers, 8 restrições trocadas e as migrations de dados, que precisam de reversas.
 
+## F3.1. Campus ativo da conta
+
+- **Situação:** **concluída em 16/12/2026**, pedida antes da F4.
+- **Objetivo:** a conta opera um campus por vez, em todos os aparelhos ([troca de instituição, 5.1](troca-de-instituicao.md#51-um-campus-por-vez-decidido-em-16122026-antes-da-f4)).
+- **Alterações:** `User.active_tenant` e `User.activate_tenant` (migration `accounts/0005_user_active_tenant`); `tenancy.middleware.ActiveTenantMiddleware`; `tenancy.views.TenantSwitchView` em `/campus/trocar/`; o login pelo adaptador escolhe o campus do endereço; ação de auditoria `TROCAR_CAMPUS`; `tenancy.hosts.tenant_url`.
+- **Testes:** `tenancy/tests/test_active_tenant.py` (adoção na primeira requisição, desvio de página, htmx e formulário, rotas liberadas, troca auditada, destino de outro endereço recusado, login); rota na matriz de `accounts/tests/test_route_protection.py`.
+- **Na F4:** a confirmação passa a exigir o vínculo com o campus de destino.
+
 ## F4. `Membership` e autorização por vínculo
 
 - **Objetivo:** permissões, administração e continuidade por campus.
 - **Alterações:** `Membership` + migration 5; `MembershipMiddleware`; `User.has_perm`/`effective_permissions`/`role`/`covers` por vínculo; `UserQuerySet.with_permission`/`with_administrative_capability` por campus; `lock_tenant_memberships`; `register`, `change_role`, `deactivate`, `reactivate`, `update_details` (regra 6.2); `check_role_assignable`/`check_account_manageable`; `accounts/views.py`, `accounts/forms.py`, `accounts/imports.py`; `notices/models.py:57`; `bookings/notifications.py:44`; permissões reservadas.
+- **DER conceitual** (decidido em 16/12/2026): entra a entidade Campus, ligada só às entidades do topo da hierarquia (Semestre, Espaço, Docente, Curso, Disciplina e Perfil) e ao Usuário pelo vínculo, com a nota "Toda entidade, exceto Usuário e Permissão, pertence a um campus". As demais pertencem ao campus por elas. A especificação fica em `export_er_diagram`, e os diagramas são regenerados no mesmo commit.
 - **Apps:** `accounts`, `tenancy`, `notices`, `bookings`.
 - **Arquivos:** `accounts/models.py`, `accounts/permissions.py`, `accounts/views.py`, `accounts/forms.py`, `accounts/imports.py`, `accounts/middleware.py` (sem mudança de forma), `tenancy/models.py`, `tenancy/middleware.py`.
 - **Dependências:** F3.

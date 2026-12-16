@@ -38,6 +38,14 @@ class AccountAdapter(DefaultAccountAdapter):
             )
         return user
 
+    def login(self, request, user):
+        """Entrar pelo endereço de um campus é escolher esse campus como o ativo da conta."""
+        response = super().login(request, user)
+        tenant = getattr(request, 'tenant', None)
+        if tenant is not None:
+            user.activate_tenant(tenant)
+        return response
+
     def send_mail(self, template_prefix, email, context):
         """Envia pela configuração SMTP gravada; sem ela, só registra o motivo no log."""
         try:

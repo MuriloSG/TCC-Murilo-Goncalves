@@ -105,6 +105,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
     'django_htmx.middleware.HtmxMiddleware',
+    'tenancy.middleware.ActiveTenantMiddleware',
     'accounts.middleware.PermissionMiddleware',
     'audit.middleware.AuditMiddleware',
 ]

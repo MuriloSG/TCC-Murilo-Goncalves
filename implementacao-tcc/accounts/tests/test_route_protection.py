@@ -117,6 +117,7 @@ PROTECTED_ROUTES = {
     'settings_email_update': permissions.SETTINGS_EDIT,
     'settings_email_clear': permissions.SETTINGS_EDIT,
     'help_center': None,
+    'tenant_switch': None,
 }
 
 PUBLIC_ROUTES = {

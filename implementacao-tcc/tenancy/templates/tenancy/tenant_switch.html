@@ -1,0 +1,21 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Trocar para {{ request.tenant.name }}?{% endblock %}
+
+{% block crumbs %}<li><span aria-current="page">Trocar de campus</span></li>{% endblock %}
+
+{% block content %}
+  <section class="access-denied" aria-labelledby="tenant-switch-title">
+    <span class="access-denied-icon">{% icon "school" "size-8" %}</span>
+    <p class="access-denied-eyebrow">Campus ativo: {{ active.name }}</p>
+    <h1 class="access-denied-title" id="tenant-switch-title">Trocar para {{ request.tenant.name }}?</h1>
+    <p class="access-denied-text">A sua conta usa um campus por vez. Depois da troca, as abas e os aparelhos que ficaram em {{ active.name }} pedem a troca de volta antes da próxima ação.</p>
+    <form class="access-denied-foot" method="post" action="{% url 'tenant_switch' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn-primary" type="submit">{% icon "arrow-left-right" "size-5" %}Trocar para {{ request.tenant.short_name }}</button>
+      <a class="btn-secondary" href="{{ back_url }}">{% icon "arrow-left" "size-5" %}Voltar para {{ active.short_name }}</a>
+    </form>
+  </section>
+{% endblock %}

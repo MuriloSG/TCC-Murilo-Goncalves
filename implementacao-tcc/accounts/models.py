@@ -330,6 +330,15 @@ class User(AbstractBaseUser):
     is_active = models.BooleanField('ativo', default=True)
     is_superadmin = models.BooleanField('superadmin', default=False)
     session_epoch = models.PositiveIntegerField('geração das sessões', default=0)
+    active_tenant = models.ForeignKey(
+        'tenancy.Tenant',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name='+',
+        verbose_name='campus ativo',
+    )
     created_at = models.DateTimeField('criado em', auto_now_add=True)
     roles = models.ManyToManyField(
         'Role',
@@ -391,6 +400,17 @@ class User(AbstractBaseUser):
                 )
             self._effective_permissions_cache = frozenset(codes)
         return self._effective_permissions_cache
+
+    def activate_tenant(self, tenant):
+        """Torna `tenant` o campus ativo da conta, em todos os aparelhos, e diz se o campus mudou.
+
+        A conta opera um campus por vez: as requisições de outro campus pedem a troca até ela ser confirmada.
+        """
+        if self.active_tenant_id == tenant.pk:
+            return False
+        type(self).objects.filter(pk=self.pk).update(active_tenant=tenant)
+        self.active_tenant = tenant
+        return True
 
     def _get_session_auth_hash(self, secret=None):
         """Na geração 0, o hash padrão do Django; depois, a geração entra no hash e derruba as sessões anteriores."""

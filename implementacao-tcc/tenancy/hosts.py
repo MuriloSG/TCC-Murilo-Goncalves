@@ -68,6 +68,13 @@ def forget_tenant(*slugs):
     transaction.on_commit(forget)
 
 
+def tenant_url(request, tenant, path='/'):
+    """Endereço de `path` no subdomínio de `tenant`, com o esquema e a porta da requisição."""
+    host = request.get_host()
+    port = host[len(split_host(host)):]
+    return f'{request.scheme}://{tenant.slug}.{settings.TENANT_BASE_DOMAIN}{port}{path}'
+
+
 def resolve_tenant(host):
     slug = host_slug(host)
     return None if slug is None else active_tenant(slug)

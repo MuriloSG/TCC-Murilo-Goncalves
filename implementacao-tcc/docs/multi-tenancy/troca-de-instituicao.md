@@ -94,8 +94,20 @@ Notas:
 | Host da requisição | Campus da requisição | **Sim** (único) |
 | `ContextVar` | Campus durante a requisição | Derivado do host |
 | `request.membership` | Vínculo carregado | Derivado do host + usuário |
+| `User.active_tenant` | Campus que a conta opera agora, em todos os aparelhos | Não escolhe o campus da requisição; só bloqueia a requisição de outro campus até a troca |
 | Sessão (`last_tenant_slug`) | Último campus usado | Não; só sugere o destino depois do login no apex |
 | Cookie/parâmetro/`tenant_id` em formulário | — | Não aceitos |
+
+### 5.1 Um campus por vez (decidido em 16/12/2026, antes da F4)
+
+A conta opera um campus por vez, para que a mesma pessoa não trabalhe em Salinas numa aba e em outro campus em outra. O campus ativo fica na conta (`User.active_tenant`), e não na sessão, para valer em todos os aparelhos.
+
+- O `ActiveTenantMiddleware`, depois da autenticação e antes do `PermissionMiddleware`, compara o campus ativo com o do host. Na divergência, a requisição não chega à view: vai para a confirmação `/campus/trocar/`, com a página pedida em `next` (no GET) ou a página atual do htmx (`HX-Redirect`). O POST da outra aba também é desviado, sem efeito.
+- A troca só acontece no POST da confirmação, que registra `TROCAR_CAMPUS` na auditoria (de → para) e volta à página pedida, se ela for do mesmo endereço. A confirmação oferece também o link de volta ao campus ativo.
+- Na primeira requisição sem campus ativo, o campus do host vira o ativo. Entrar pelo login de um campus também o torna o ativo: entrar é escolher o campus.
+- Passam sem a troca a própria confirmação, a saída e o calendário público.
+- Até a F4, a troca aceita qualquer campus ativo; a F4 passa a exigir o vínculo com o campus de destino antes de mostrar a confirmação (sem vínculo, "sem acesso").
+- A conexão WebSocket das notificações não passa pelo middleware; o canal por campus é da F5.
 
 ## 6. Casos de borda
 

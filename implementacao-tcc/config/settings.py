@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.forms',
     'django_htmx',
+    'tenancy',
     'accounts',
     'ui',
     'outbox',
@@ -291,7 +292,7 @@ IMPORT_LOCK_TIMEOUT = int(os.environ.get('DJANGO_IMPORT_LOCK_TIMEOUT', '60'))
 IMPORT_STALE_AFTER = int(os.environ.get('DJANGO_IMPORT_STALE_AFTER', '60'))
 
 LOG_LEVEL = os.environ.get('DJANGO_LOG_LEVEL', 'INFO').upper()
-APP_LOGGERS = ('accounts', 'config', 'imports', 'notices', 'outbox', 'schedule')
+APP_LOGGERS = ('accounts', 'config', 'imports', 'notices', 'outbox', 'schedule', 'tenancy')
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,

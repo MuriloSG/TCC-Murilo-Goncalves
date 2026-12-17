@@ -541,6 +541,14 @@ class User(AbstractBaseUser):
             return 'Administrador do campus'
         return membership.role.name if membership and membership.role else 'Sem perfil'
 
+    def member_tenants(self):
+        """Campi ativos com que a conta tem vínculo ativo, pelo nome: os campi em que ela pode trabalhar."""
+        from tenancy.models import Tenant
+
+        with platform_scope('Troca de campus: campi da conta'):
+            ids = list(Membership.all_tenants.filter(user=self, is_active=True).values_list('tenant_id', flat=True))
+        return list(Tenant.objects.filter(pk__in=ids, is_active=True).order_by('name'))
+
     def is_shared_account(self):
         """Diz se a conta também tem vínculo com outro campus, além do corrente."""
         with platform_scope('Conferência de conta usada em outro campus'):

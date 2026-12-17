@@ -1,0 +1,35 @@
+{% extends "ui/layouts/auth.html" %}
+{% load ui %}
+
+{% block title %}{% if not user.is_authenticated %}Escolha o campus{% elif choices %}Escolha o campus{% else %}Sem acesso a nenhum campus{% endif %}{% endblock %}
+
+{% block content %}
+  {% if user.is_authenticated %}
+    <div class="auth-heading">
+      {% if choices %}
+        <h1>Escolha o campus</h1>
+        <p>A sua conta tem acesso a estes campi e trabalha em um campus por vez.</p>
+      {% else %}
+        <h1>Sem acesso a nenhum campus</h1>
+        <p>A sua conta não tem vínculo ativo com nenhum campus. Para obter acesso, procure um administrador do campus.</p>
+      {% endif %}
+    </div>
+    <div class="form-fields">
+      {% for choice in choices %}
+        <a class="{% if choice.active %}btn-primary{% else %}btn-secondary{% endif %}" href="{{ choice.url }}">{% icon "school" %}{{ choice.tenant.name }}{% if choice.active %} (campus ativo){% endif %}</a>
+      {% endfor %}
+      <a class="btn-secondary" href="{% url 'account_logout' %}">{% icon "log-out" %}Sair</a>
+    </div>
+  {% else %}
+    <div class="auth-heading">
+      <h1>Escolha o campus</h1>
+      <p>Consulte o calendário de um campus ou entre com a sua conta.</p>
+    </div>
+    <div class="form-fields">
+      <a class="btn-primary" href="{% url 'account_login' %}">{% icon "log-in" %}Entrar</a>
+      {% for choice in choices %}
+        <a class="btn-secondary" href="{{ choice.url }}">{% icon "calendar" %}{{ choice.tenant.name }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

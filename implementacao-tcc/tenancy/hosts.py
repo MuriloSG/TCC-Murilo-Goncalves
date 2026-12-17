@@ -40,6 +40,11 @@ def host_slug(host):
     return None
 
 
+def is_apex(host):
+    """Diz se o host é o domínio base, o da página institucional e do login central."""
+    return split_host(host) == settings.TENANT_BASE_DOMAIN
+
+
 def active_tenant(slug):
     """Campus ativo do slug, ou `None`, sem distinguir campus inexistente de desativado.
 

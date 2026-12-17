@@ -86,6 +86,7 @@ Notas:
 - A troca **não** carrega o caminho atual para o outro campus por padrão (o objeto da página atual não existe no outro campus); vai para a página inicial do destino.
 - O POST de troca é protegido por CSRF no host de origem; o redirecionamento é para um host montado pelo servidor a partir do slug validado, nunca para uma URL vinda do formulário.
 - Menu: o seletor aparece no cabeçalho (componente de `ui/`) só quando há 2+ vínculos ativos; mostra o campus atual destacado.
+- Implementado na F6: o menu do usuário e a página do domínio base levam à confirmação no endereço do campus de destino (seção 5.1), em vez de um POST no campus de origem.
 
 ## 5. Persistência do campus ativo
 

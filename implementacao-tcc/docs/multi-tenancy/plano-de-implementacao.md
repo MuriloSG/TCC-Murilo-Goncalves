@@ -142,6 +142,12 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F6. Troca de instituição e páginas do apex
 
+- **Situação:** **concluída em 16/12/2026.** A troca em si (view, confirmação e auditoria `TROCAR_CAMPUS`) e a página "sem acesso" vieram da F3.1 e da F4, e o `SESSION_COOKIE_DOMAIN`, da F2. Na F6:
+  - o domínio base responde pelas rotas de `config/urls_apex.py`, sem campus: a página institucional, com os campi ativos (o calendário de cada um) e o login central; as rotas de entrada, saída e senha ficaram em `config/account_urls.py`, servidas nos campi e no domínio base;
+  - quem entra pelo domínio base vê os campi com vínculo ativo, com o campus ativo destacado; com um campus só, vai direto para ele; sem nenhum, vê "Sem acesso a nenhum campus". Entrar pelo domínio base não muda o campus ativo;
+  - o menu do usuário oferece "Trocar para <campus>" para cada outro campus com vínculo ativo, e some com um campus só; a página "sem acesso" oferece os mesmos campi;
+  - diferença em relação ao fluxo da seção 4 da [troca](troca-de-instituicao.md#4-fluxo): a escolha leva à confirmação no endereço do campus de destino (`/campus/trocar/`), que confere o vínculo e faz o POST com o CSRF daquele host, em vez de um POST no campus de origem; o `next` continua aceito só do mesmo endereço;
+  - a sessão no domínio base continua sem o `last_tenant_slug`: o campus ativo já fica na conta (F3.1).
 - **Objetivo:** usuário com vários vínculos troca de campus; apex com página institucional e login central.
 - **Alterações:** view `trocar-campus` (POST), seletor no cabeçalho (`ui/`), página "sem acesso", página do apex com lista de campi do usuário, `SESSION_COOKIE_DOMAIN`, auditoria `TROCA_CAMPUS`.
 - **Apps:** `tenancy`, `ui`, `config`.

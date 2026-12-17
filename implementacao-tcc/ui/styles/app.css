@@ -2517,6 +2517,7 @@
   }
 
   .public-calendar > .card-head {
+    flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
   }

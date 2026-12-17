@@ -69,6 +69,7 @@
             <div class="menu-list">
               <span class="who menu-head"><span class="who-name">{{ user.name }}</span><span class="who-role">{{ user_role }} · {{ campus.short_name }}</span></span>
               <a href="{% url 'profile' %}">{% icon "user-round" %}Informações pessoais</a>
+              {% for choice in campus_choices %}<a href="{{ choice.url }}">{% icon "arrow-left-right" %}Trocar para {{ choice.tenant.short_name }}</a>{% endfor %}
               <a href="{% url 'account_logout' %}" hx-get="{% url 'account_logout' %}" hx-target="#modal">{% icon "log-out" %}Sair</a>
             </div>
           </details>

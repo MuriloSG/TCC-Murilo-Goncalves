@@ -28,7 +28,7 @@ make manage cmd="create_superadmin"    # cria o primeiro superadmin, administrad
 
 Depois:
 
-- `http://salinas.localhost:8000/` abre o calendário público do Campus Salinas, sem login. Cada campus responde no próprio subdomínio (`<slug>.localhost`), e o Campus Salinas é criado pelas migrations. `http://localhost:8000/` e endereços de campus inexistente ou desativado respondem 404.
+- `http://salinas.localhost:8000/` abre o calendário público do Campus Salinas, sem login. Cada campus responde no próprio subdomínio (`<slug>.localhost`), e o Campus Salinas é criado pelas migrations. `http://localhost:8000/`, o domínio base, lista os campi e tem o login central, que leva aos campi da conta; endereços de campus inexistente ou desativado respondem 404. No desenvolvimento, com `DJANGO_SESSION_COOKIE_DOMAIN` vazio, a sessão vale só no endereço em que foi aberta: entre pelo endereço do campus.
 - `http://salinas.localhost:8000/contas/login/` é a entrada do sistema, com o e-mail e a senha do superadmin.
 - Cadastre um servidor de e-mail em **Configurações > E-mail** (veja [E-mails no desenvolvimento](#e-mails-no-desenvolvimento)). Sem isso nenhum e-mail sai, nem nos logs.
 

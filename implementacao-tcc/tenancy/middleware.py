@@ -7,25 +7,33 @@ from django.template.response import TemplateResponse
 from django.urls import reverse
 
 from tenancy.context import tenant_context
-from tenancy.hosts import resolve_tenant
+from tenancy.hosts import is_apex, resolve_tenant
+
+APEX_URLCONF = 'config.urls_apex'
 
 
 class TenantMiddleware:
     """Define o campus da requisição pelo host e executa a resposta dentro dele.
 
     O campus vem sempre do host, nunca da sessão nem de parâmetro. Host sem campus responde 404 antes da
-    sessão e da autenticação, com a mesma resposta para campus inexistente e desativado. O domínio base e o
-    painel da plataforma ganham as próprias rotas nas fases da página institucional e da administração
-    global. O `get_host()` já recusou os hosts fora de `ALLOWED_HOSTS`.
+    sessão e da autenticação, com a mesma resposta para campus inexistente e desativado. O domínio base, sem
+    campus, responde pelas rotas de `APEX_URLCONF`: a página institucional e o login central. O painel da
+    plataforma ganha as próprias rotas na fase da administração global. O `get_host()` já recusou os hosts
+    fora de `ALLOWED_HOSTS`.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        tenant = resolve_tenant(request.get_host())
+        host = request.get_host()
+        tenant = resolve_tenant(host)
         if tenant is None:
-            raise Http404('Endereço sem campus.')
+            if not is_apex(host):
+                raise Http404('Endereço sem campus.')
+            request.tenant = None
+            request.urlconf = APEX_URLCONF
+            return self.get_response(request)
         request.tenant = tenant
         with tenant_context(tenant):
             return self.get_response(request)
@@ -53,7 +61,7 @@ class ActiveTenantMiddleware:
     def process_view(self, request, view_func, view_args, view_kwargs):
         user = request.user
         route = request.resolver_match.url_name
-        if not user.is_authenticated or route in self.OPEN_ROUTES:
+        if request.tenant is None or not user.is_authenticated or route in self.OPEN_ROUTES:
             return None
         if user.active_membership() is None:
             return self.no_access_response(request)

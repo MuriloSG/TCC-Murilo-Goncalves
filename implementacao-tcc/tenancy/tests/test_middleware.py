@@ -43,11 +43,15 @@ class TenantMiddlewareTests(IsolatedCasesMixin, TestCase):
     def test_hosts_without_an_active_tenant_get_404(self):
         Tenant.objects.create(name='Campus Pirapora', short_name='Pirapora', slug='pirapora', is_active=False)
         for host in (
-            'testserver', 'www.testserver', 'admin.testserver', 'lab.salinas.testserver',
+            'www.testserver', 'admin.testserver', 'lab.salinas.testserver',
             'arinos.testserver', 'pirapora.testserver',
         ):
             with self.subTest(host), self.assertRaises(Http404):
                 run(host)
+        with self.subTest('domínio base'):
+            middleware = TenantMiddleware(lambda request: HttpResponse(f'{request.urlconf} {current_tenant()}'))
+            response = middleware(RequestFactory().get('/', HTTP_HOST='testserver:8000'))
+            self.assertEqual(response.content.decode(), 'config.urls_apex None')
 
     def test_requests_reach_the_tenant_or_get_404(self):
         with self.subTest('campus'):
@@ -63,7 +67,7 @@ class TenantMiddlewareTests(IsolatedCasesMixin, TestCase):
         with override_settings(DEBUG=True):
             self.assertEqual(run('192.168.0.10:8000'), 'salinas')
             with self.assertRaises(Http404):
-                run('testserver')
+                run('www.testserver')
         with self.assertRaises(Http404):
             run('192.168.0.10:8000')
 

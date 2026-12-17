@@ -1,9 +1,21 @@
 {% extends "ui/layouts/app.html" %}
+{% load ui %}
 
 {% block title %}Sem acesso a este campus{% endblock %}
 
 {% block crumbs %}<li><span aria-current="page">Sem acesso</span></li>{% endblock %}
 
 {% block content %}
-  {% include "ui/components/access_denied.html" with title="A sua conta não tem acesso a este campus" text="Para obter acesso ao "|add:request.tenant.name|add:", procure um administrador do campus." without_modules=True %}
+  <section class="access-denied" aria-labelledby="access-denied-title">
+    <span class="access-denied-icon">{% icon "shield-alert" "size-8" %}</span>
+    <p class="access-denied-eyebrow">Acesso restrito</p>
+    <h1 class="access-denied-title" id="access-denied-title">A sua conta não tem acesso a este campus</h1>
+    <p class="access-denied-text">Para obter acesso ao {{ request.tenant.name }}, procure um administrador do campus.{% if campus_choices %} A sua conta tem acesso a outros campi.{% endif %}</p>
+    <div class="access-denied-foot">
+      {% for choice in campus_choices %}
+        <a class="btn-primary" href="{{ choice.url }}">{% icon "arrow-left-right" "size-5" %}Trocar para {{ choice.tenant.short_name }}</a>
+      {% endfor %}
+      <a class="{% if campus_choices %}btn-secondary{% else %}btn-primary{% endif %}" href="{% url 'account_logout' %}" hx-get="{% url 'account_logout' %}" hx-target="#modal">{% icon "log-out" "size-5" %}Sair</a>
+    </div>
+  </section>
 {% endblock %}

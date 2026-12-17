@@ -92,3 +92,20 @@ Testes estáticos, no estilo de `ui/tests/files.py`, que falham quando:
 | Cookie de sessão compartilhado exposto por serviço publicado em subdomínio | baixa | alto | Regra de operação: nada além da aplicação sob o domínio |
 | Administrador do campus com poder demais (equivale ao superadmin atual) | média | médio (restrito ao campus) | Auditoria; continuidade administrativa; plataforma pode retirar |
 | Vazamento por mensagem de erro (ex.: "slug já existe") | baixa | baixo | Erros genéricos em rotas públicas |
+
+## 8. Cobertura dos cenários (F9)
+
+| Cenários | Testes |
+|---|---|
+| S-01, S-02, S-03, S-11, S-16 | `tenancy/tests/test_active_tenant.py`, `tenancy/tests/test_apex.py`, `accounts/tests/test_campus_memberships.py` |
+| S-04, S-06, S-07 | `tenancy/tests/test_hardening.py` (matriz de todas as rotas com identificador) |
+| S-05, S-10, S-18, S-25 | `tenancy/tests/test_isolation.py`; S-10 também no banco, em `test_hardening.py` |
+| S-08, S-17, S-26, S-28 | `tenancy/tests/test_hardening.py` |
+| S-12 | `accounts/tests/test_campus_memberships.py` |
+| S-13, S-14, S-15, S-27 | `tenancy/tests/test_middleware.py` |
+| S-19, S-20 | `platform_admin/tests/test_platform.py` |
+| S-21, S-22, S-23, S-24 | `tenancy/tests/test_cross_cutting.py`, `tenancy/tests/test_campus_data.py` |
+| S-29 | `accounts/tests/test_campus_memberships.py` |
+| S-30 | `tenancy/tests/test_isolation.py` (nomes iguais nos dois campi) e `tenancy/tests/test_cross_cutting.py` (cache público por campus) |
+
+Os testes de varredura da seção 5 estão em `tenancy/tests/test_hardening.py`. O cenário 9 (API) não tem teste porque não há API.

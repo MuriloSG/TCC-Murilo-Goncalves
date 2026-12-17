@@ -74,6 +74,8 @@ Formato: contexto, alternativas, decisão, consequências. Situação de todas: 
 
 **Decisão.** FKs compostas nas relações críticas na fase F9; RLS só após medição e se houver SQL cru relevante.
 
+**Implementação e medição (F9, 16/12/2026).** As FKs compostas cobrem todas as 28 relações entre models de campus, e não só as críticas, com 14 `UNIQUE (tenant_id, id)` nos destinos (`tenancy/composite_keys.py`, migration `tenancy.0004`). Elas são adiadas até o fim da transação, como as FKs do Django, e a operação é idempotente: uma migration futura com FK nova entre models de campus a repete, e um teste falha enquanto faltar alguma. O RLS foi medido numa base temporária com as tabelas da grade (3.000 aulas) e as políticas por `current_setting`, com `pgbench`, 4 clientes por 15 s: 1,13 ms por consulta sem RLS, 1,15 ms com `SET LOCAL` sem política e 1,04 ms com RLS forçado, diferença dentro do ruído. O custo de desempenho não impede o RLS; o que o adia são os pontos operacionais acima (`SET LOCAL` exige transação em toda leitura, conexões persistentes, papel com `BYPASSRLS` para os workers e o `platform_scope`) e o fato de o projeto não ter SQL cru fora dos utilitários, conferido por teste. A medição também confirmou que, sem `SET LOCAL`, a consulta com RLS falha em vez de devolver tudo.
+
 ## ADR-05. Subdomínio por campus e sessão compartilhada
 
 **Contexto.** Abordagem A (subdomínios) × B (domínio central com campus na sessão). Análise em [troca de instituição](troca-de-instituicao.md#2-abordagens).

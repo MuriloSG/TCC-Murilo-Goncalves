@@ -196,6 +196,12 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F9. Endurecimento de segurança
 
+- **Situação:** **concluída em 16/12/2026.**
+  - FKs compostas `(tenant_id, <fk>)` em todas as 28 relações entre models de campus, com `UNIQUE (tenant_id, id)` nos 14 destinos, pela operação `TenantCompositeForeignKeys` (migration `tenancy.0004`), idempotente e reversível. Nem SQL cru grava referência a outro campus;
+  - matriz de rotas: toda rota de campus com `<int:…>` recebe um registro de outro campus e responde 404 (ou 405 no método que ela não aceita); rota nova sem registro na matriz faz o teste falhar. A única exceção é o logotipo, público e conferido pela versão do campus do endereço;
+  - varredura do código: SQL cru, `all_tenants` e chamadas de cache só nos módulos conferidos, e todo model fora de `TenantAwareModel` está na lista dos globais;
+  - cenários S-08, S-17, S-26 e S-28, que ainda não tinham teste próprio, foram cobertos; o mapa de todos está em [segurança, 8](seguranca-e-isolamento.md#8-cobertura-dos-cenários-f9);
+  - RLS medido e adiado ([ADR-04](decisoes-arquiteturais.md#adr-04-fks-compostas-no-banco-rls-adiada)).
 - **Objetivo:** defesa em profundidade.
 - **Alterações:** FKs compostas por `RunSQL` nas relações críticas ([filtro, 7.1](filtro-global-e-tenant-context.md#7-defesa-em-profundidade-no-postgresql-fase-de-endurecimento)); teste de todas as rotas com `pk`; testes de varredura; revisão dos cenários S-01 a S-30; avaliação (medição) de RLS.
 - **Apps:** todos os de campus; `tenancy`.

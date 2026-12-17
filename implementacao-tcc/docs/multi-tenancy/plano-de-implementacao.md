@@ -227,6 +227,7 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F11. Homologação
 
+- **Situação:** **feita em 17/12/2026 no ensaio local**, sem falha de isolamento; resultado em [estratégia de testes, 6.1](estrategia-de-testes.md#61-resultado-f11-17122026). Correção: o nome do campus no cabeçalho da página pública. Desvios: não há base real de Salinas, então a cópia cronometrada foi a da base de desenvolvimento (1 s para copiar e 1 s para restaurar), e o e-mail foi conferido até a montagem da mensagem, sem SMTP. Falta só a conferência visual no navegador.
 - **Objetivo:** validar com dois campi e usuários reais de teste.
 - **Alterações:** nenhuma de código; roteiro da [estratégia de testes, 6](estrategia-de-testes.md#6-homologação-manual); ensaio completo da migração numa cópia restaurada da base de Salinas, cronometrado.
 - **Dependências:** F9, F10.

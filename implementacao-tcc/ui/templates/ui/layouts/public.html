@@ -11,6 +11,7 @@
         <a class="brand" href="{% url 'public_calendar' %}">
           <img src="{% static 'ui/img/simbolo-if.png' %}" alt="" width="158" height="213">
           <span class="brand-name">IFAgenda</span>
+          {% if campus %}<span class="brand-campus">{{ campus.name }}</span>{% endif %}
         </a>
         <div class="public-actions">
           {% block header_actions %}{% endblock %}

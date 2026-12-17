@@ -76,6 +76,7 @@ class AccessTests(PublicCalendarTestCase):
         response = self.get()
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Escolha uma sala, um docente ou um curso.')
+        self.assertRegex(response.content.decode(), r'class="brand-campus">[^<]*Campus Salinas<')
         before = AuditLog.objects.count()
         response = self.get(sala='10')
         anonymous = response.content

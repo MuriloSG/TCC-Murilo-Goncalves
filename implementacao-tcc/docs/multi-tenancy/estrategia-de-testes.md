@@ -130,3 +130,22 @@ Num ambiente com domínio de teste (ex.: `*.homolog.ifagenda.com.br` ou `*.local
 2. Usuário A só em Salinas; B em ambos, administrador só no Teste; C administrador da plataforma.
 3. Para cada usuário, percorrer menu, listas, detalhe por URL copiada do outro campus, calendário público, ICS, notificações em tempo real, importação, e-mails.
 4. Conferir auditoria dos dois campi e da plataforma.
+
+### 6.1 Resultado (F11, 17/12/2026)
+
+Feito no ensaio local de produção ([implantação na Railway](../operacao/railway.md#ensaio-local-de-produção)), com HTTPS e coringa em `*.ifagenda.test`, sobre uma cópia da base de desenvolvimento (Salinas com 3.000 aulas, 85 salas e 131 contas). Januária foi cadastrada pelo provisionamento. A é um docente só de Salinas; B, docente em Salinas e administradora de Januária; C, administrador da plataforma. As requisições foram feitas por linha de comando, com as sessões dos três.
+
+| Item | Resultado |
+|---|---|
+| Cópia e restauração da base (`pg_dump`/`pg_restore`) | 1 s cada, 380 KB; migrations em dia depois |
+| Páginas públicas e ICS | Cada campus no seu endereço; o ICS de uma sala de Salinas não existe em Januária; slug inexistente dá 404 |
+| A | Usa Salinas; não tem administração; em Januária recebe 403 e não consegue trocar; notificações só em Salinas |
+| B | Administra Januária (usuários, perfis, envio do ensalamento); em Salinas é docente, sem administração; curso de Salinas pela URL em Januária dá 404; troca nos dois sentidos, e o campus que deixou de ser o ativo pede a troca |
+| C | Painel da plataforma, campi, contas e auditoria; A e B recebem 403 no painel; em Salinas administra, mas perfil de Januária pela URL dá 404 e, sem vínculo, não entra em Januária |
+| Importação | B importou o ensalamento em Januária (prévia e confirmação pelo `import_worker`): 1.498 aulas e 85 salas em Januária, Salinas intacto |
+| E-mail | A redefinição de senha pedida em Januária entrou na fila do campus e monta o link em `https://januaria.…`. O envio em si ficou retido, como esperado, por não haver servidor SMTP no ensaio |
+| Auditoria | Troca de campus, importação, pedido de senha e acessos registrados no campus em que ocorreram; eventos da plataforma sem campus |
+
+Foram 42 conferências automáticas mais as de importação, e-mail e auditoria, sem falha de isolamento. Uma correção saiu da rodada: a página pública não dizia de qual campus era, e as de Salinas e Januária ficavam iguais; o cabeçalho passou a mostrar o nome do campus.
+
+Ficam para a conferência visual no navegador, com senha definida pelo próprio usuário: o menu e o texto de cada perfil, a troca pelo menu do usuário, os modais da plataforma e o sino de notificações recebendo um aviso em tempo real.

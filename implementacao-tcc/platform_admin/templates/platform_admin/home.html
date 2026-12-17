@@ -1,0 +1,66 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Administração da plataforma{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Administração da plataforma</h1>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="panel-kpis" aria-label="Contagens">
+    <div class="panel-kpi">
+      <span class="panel-icon">{% icon "school" %}</span>
+      <span class="panel-kpi-text"><span class="panel-kpi-value">{{ active_tenant_count }}</span><span class="panel-kpi-label">Campi ativos</span></span>
+    </div>
+    <div class="panel-kpi">
+      <span class="panel-icon">{% icon "users" %}</span>
+      <span class="panel-kpi-text"><span class="panel-kpi-value">{{ account_count }}</span><span class="panel-kpi-label">Contas ativas</span></span>
+    </div>
+    <div class="panel-kpi">
+      <span class="panel-icon">{% icon "user-check" %}</span>
+      <span class="panel-kpi-text"><span class="panel-kpi-value">{{ membership_count }}</span><span class="panel-kpi-label">Vínculos ativos</span></span>
+    </div>
+    <div class="panel-kpi">
+      <span class="panel-icon">{% icon "inbox" %}</span>
+      <span class="panel-kpi-text"><span class="panel-kpi-value">{{ request_count }}</span><span class="panel-kpi-label">Solicitações no mês</span></span>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="por-campus">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="por-campus">Por campus</h2>
+      </div>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Campus</th>
+          <th scope="col">Situação</th>
+          <th scope="col">Vínculos ativos</th>
+          <th scope="col">Solicitações no mês</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tenant in tenants %}
+          <tr>
+            <td class="cell-primary" data-label="Campus"><a class="link" href="{% url 'platform_tenant_detail' tenant.slug %}">{{ tenant.name }}</a></td>
+            <td data-label="Situação">{% if tenant.is_active %}{% include "ui/components/badge.html" with tone="success" icon="check" label="Ativo" %}{% else %}{% include "ui/components/badge.html" with tone="info" icon="circle-minus" label="Desativado" %}{% endif %}</td>
+            <td data-label="Vínculos ativos">{{ tenant.membership_count }}</td>
+            <td data-label="Solicitações no mês">{{ tenant.request_count }}</td>
+          </tr>
+        {% empty %}
+          {% include "ui/components/empty_row.html" with colspan=4 message="Nenhum campus cadastrado." %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

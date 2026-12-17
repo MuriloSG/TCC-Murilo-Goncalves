@@ -1,0 +1,63 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}{{ account.name }}{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<a href="{% url 'platform_account_list' %}">Contas</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">{{ account.name }}</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ account.name }}</h1>
+    </div>
+    {% if account.pk != user.pk %}<div class="page-actions">
+      <a class="btn-secondary" href="{% url 'platform_account_status' account.pk %}" hx-get="{% url 'platform_account_status' account.pk %}" hx-target="#modal">{% if account.is_active %}{% icon "user-x" %}Desativar conta{% else %}{% icon "user-check" %}Reativar conta{% endif %}</a>
+    </div>{% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="dados-conta">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="dados-conta">Conta</h2>
+      </div>
+    </div>
+    <dl class="detail-grid">
+      <div><dt>E-mail</dt><dd>{{ account.email }}</dd></div>
+      <div><dt>Situação</dt><dd>{% if account.is_active %}{% include "ui/components/badge.html" with tone="success" icon="check" label="Ativa" %}{% else %}{% include "ui/components/badge.html" with tone="info" icon="circle-minus" label="Inativa em todos os campi" %}{% endif %}</dd></div>
+      {% if account.is_superadmin %}<div><dt>Acesso</dt><dd>Administrador da plataforma</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="card" aria-labelledby="vinculos">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="vinculos">Vínculos com os campi</h2>
+      </div>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Campus</th>
+          <th scope="col">Perfil</th>
+          <th scope="col">Vínculo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for membership in memberships %}
+          <tr>
+            <td class="cell-primary" data-label="Campus"><a class="link" href="{% url 'platform_tenant_detail' membership.tenant.slug %}">{{ membership.tenant.name }}</a></td>
+            <td data-label="Perfil">{% if membership.is_tenant_admin %}Administrador do campus{% else %}{{ membership.role.name|default:"Sem perfil" }}{% endif %}</td>
+            <td data-label="Vínculo">{% if membership.is_active %}{% include "ui/components/badge.html" with tone="success" icon="check" label="Ativo" %}{% else %}{% include "ui/components/badge.html" with tone="info" icon="circle-minus" label="Inativo" %}{% endif %}</td>
+          </tr>
+        {% empty %}
+          {% include "ui/components/empty_row.html" with colspan=3 message="A conta não tem vínculo com nenhum campus." %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

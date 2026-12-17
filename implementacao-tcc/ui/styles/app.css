@@ -5296,6 +5296,10 @@
     }
   }
 
+  .crumbs + .user-menu {
+    margin-left: auto;
+  }
+
   .help-link {
     margin-left: auto;
 

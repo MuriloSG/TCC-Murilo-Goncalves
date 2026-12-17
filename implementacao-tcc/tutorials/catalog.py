@@ -894,32 +894,6 @@ GENERAL_SETTINGS = Feature(
     ),
 )
 
-EMAIL_SERVER = Feature(
-    slug='servidor-de-email',
-    title='Configurar o servidor de e-mail',
-    goal='Definir por qual servidor saem os e-mails do sistema, como os links de senha.',
-    permissions=(permissions.SETTINGS_EDIT,),
-    screen='settings_email',
-    screen_label='Abrir o servidor de e-mail',
-    steps=(
-        Step(
-            text='Em Configurações, escolha E-mail. A tela mostra a situação do servidor e os e-mails pendentes.',
-            alt='Tela Servidor de e-mail com a situação destacada.',
-            marks=('Situação do servidor',),
-        ),
-        Step(
-            text='Escolha Cadastrar servidor de e-mail.',
-            alt='Tela Servidor de e-mail com o botão Cadastrar servidor de e-mail destacado.',
-            marks=('Cadastrar servidor',),
-        ),
-        Step(
-            text='Informe o servidor, a porta, a segurança, a conta e o remetente. Depois, escolha Salvar servidor de e-mail.',
-            alt='Formulário do servidor de e-mail com o servidor e o botão Salvar destacados.',
-            marks=('Servidor e porta', 'Salve'),
-        ),
-    ),
-)
-
 MODULES = (
     Module('geral', 'Uso geral', (NOTIFICATIONS, PERSONAL_INFO)),
     Module('painel', 'Painel', (PANEL,)),
@@ -932,7 +906,7 @@ MODULES = (
     Module('relatorios', 'Relatórios', (HEATMAP, REQUESTS_REPORT)),
     Module('notificacoes', 'Notificações', (NOTICE_PUBLISH,)),
     Module('administracao', 'Administração', (USERS, USERS_IMPORT, ROLES, AUDIT)),
-    Module('configuracoes', 'Configurações', (GENERAL_SETTINGS, EMAIL_SERVER)),
+    Module('configuracoes', 'Configurações', (GENERAL_SETTINGS,)),
 )
 
 
@@ -954,7 +928,6 @@ SCREENS = (
     Screen('role_', 'Ajuda dos perfis e das permissões', (ROLES,)),
     Screen('audit_', 'Ajuda da auditoria', (AUDIT,)),
     Screen('settings_general', 'Ajuda das configurações gerais', (GENERAL_SETTINGS,)),
-    Screen('settings_email', 'Ajuda do servidor de e-mail', (EMAIL_SERVER,)),
 )
 
 

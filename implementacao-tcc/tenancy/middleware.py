@@ -6,10 +6,11 @@ from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import reverse
 
-from tenancy.context import tenant_context
-from tenancy.hosts import is_apex, resolve_tenant
+from tenancy.context import tenant_context, without_tenant
+from tenancy.hosts import is_apex, is_platform_host, resolve_tenant
 
 APEX_URLCONF = 'config.urls_apex'
+PLATFORM_URLCONF = 'platform_admin.urls'
 
 
 class TenantMiddleware:
@@ -17,9 +18,9 @@ class TenantMiddleware:
 
     O campus vem sempre do host, nunca da sessão nem de parâmetro. Host sem campus responde 404 antes da
     sessão e da autenticação, com a mesma resposta para campus inexistente e desativado. O domínio base, sem
-    campus, responde pelas rotas de `APEX_URLCONF`: a página institucional e o login central. O painel da
-    plataforma ganha as próprias rotas na fase da administração global. O `get_host()` já recusou os hosts
-    fora de `ALLOWED_HOSTS`.
+    campus, responde pelas rotas de `APEX_URLCONF`: a página institucional e o login central. O host do
+    painel da plataforma responde pelas rotas de `PLATFORM_URLCONF`, também sem campus. O `get_host()` já
+    recusou os hosts fora de `ALLOWED_HOSTS`.
     """
 
     def __init__(self, get_response):
@@ -29,11 +30,13 @@ class TenantMiddleware:
         host = request.get_host()
         tenant = resolve_tenant(host)
         if tenant is None:
-            if not is_apex(host):
+            urlconf = APEX_URLCONF if is_apex(host) else PLATFORM_URLCONF if is_platform_host(host) else None
+            if urlconf is None:
                 raise Http404('Endereço sem campus.')
             request.tenant = None
-            request.urlconf = APEX_URLCONF
-            return self.get_response(request)
+            request.urlconf = urlconf
+            with without_tenant():
+                return self.get_response(request)
         request.tenant = tenant
         with tenant_context(tenant):
             return self.get_response(request)

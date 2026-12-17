@@ -1,0 +1,7 @@
+{% extends "ui/components/confirm_modal.html" %}
+
+{% block title %}{{ question }}{% endblock %}
+
+{% block consequence %}{{ consequence }}{% endblock %}
+
+{% block submit %}<button class="{% if danger %}btn-danger{% else %}btn-primary{% endif %}" type="submit">{{ submit_label }}</button>{% endblock %}

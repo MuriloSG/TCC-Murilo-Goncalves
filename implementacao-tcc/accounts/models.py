@@ -14,6 +14,7 @@ from accounts.emails import PASSWORD_LINK
 
 from accounts.permissions import (
     ADMINISTRATIVE_CAPABILITY,
+    PLATFORM_PERMISSIONS,
     RESOURCE_LABELS,
     SUPERADMIN_RESERVED_PERMISSIONS,
 )
@@ -23,9 +24,9 @@ from audit.models import AuditLog
 from notices.events import announce
 from notices.realtime import close_connections
 from outbox.models import OutboxEntry
-from tenancy.context import current_tenant, platform_scope, require_tenant
+from tenancy.context import current_tenant, platform_scope, require_tenant, tenant_context
 from tenancy.managers import TenantManager, TenantQuerySet
-from tenancy.models import TenantAwareModel
+from tenancy.models import Tenant, TenantAwareModel
 
 ROLE_CODE_PATTERN = r'^[A-Z]+(_[A-Z]+)*$'
 PERMISSION_CODE_PATTERN = r'^[A-Z]+(_[A-Z]+)*\.[A-Z]+(_[A-Z]+)*$'
@@ -516,6 +517,9 @@ class User(AbstractBaseUser):
         return self.is_tenant_admin or (self.active_membership() is not None and set(codes) <= self.effective_permissions())
 
     def has_perm(self, perm, obj=None):
+        """Permissão no campus corrente; as da plataforma valem só ao superadmin ativo e fora de campus."""
+        if perm in PLATFORM_PERMISSIONS:
+            return self.is_active and self.is_superadmin and current_tenant() is None
         return self.is_tenant_admin or perm in self.effective_permissions()
 
     def has_perms(self, perm_list, obj=None):
@@ -543,8 +547,6 @@ class User(AbstractBaseUser):
 
     def member_tenants(self):
         """Campi ativos com que a conta tem vínculo ativo, pelo nome: os campi em que ela pode trabalhar."""
-        from tenancy.models import Tenant
-
         with platform_scope('Troca de campus: campi da conta'):
             ids = list(Membership.all_tenants.filter(user=self, is_active=True).values_list('tenant_id', flat=True))
         return list(Tenant.objects.filter(pk__in=ids, is_active=True).order_by('name'))
@@ -686,6 +688,33 @@ class User(AbstractBaseUser):
             self._apply(is_superadmin=value)
             AuditLog.objects.record_changes(
                 catalog.USER, self.pk, {'superadmin': previous}, {'superadmin': value},
+            )
+
+    def set_account_active(self, value, executor):
+        """Desativa ou reativa a conta em todos os campi, pelo painel da plataforma.
+
+        A desativação encerra as sessões e as notificações em tempo real abertas em cada campus e é recusada
+        se deixar algum campus sem capacidade administrativa. A própria conta não pode ser desativada.
+        """
+        if executor.pk == self.pk:
+            raise ValidationError('A própria conta não pode ser desativada.', code='self_deactivation')
+        if self.is_active == value:
+            return
+        with platform_scope('Desativação da conta: campi dos vínculos'):
+            tenant_ids = list(Membership.all_tenants.filter(user=self).values_list('tenant_id', flat=True))
+        with transaction.atomic():
+            self._apply(is_active=value)
+            if not value:
+                for tenant in Tenant.objects.filter(pk__in=tenant_ids):
+                    with tenant_context(tenant):
+                        lock_tenant_memberships()
+                        ensure_administrative_continuity()
+                type(self).objects.filter(pk=self.pk).update(session_epoch=models.F('session_epoch') + 1)
+                for tenant_id in tenant_ids:
+                    close_connections(self.pk, tenant_id)
+            AuditLog.objects.record(
+                catalog.ACTIVATE if value else catalog.DEACTIVATE, catalog.USER, resource_id=self.pk,
+                metadata={'alcance': 'todos os campi'},
             )
 
     def _apply(self, **values):

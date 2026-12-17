@@ -103,9 +103,11 @@ RESOURCE_LABELS = {
 INTERFACE = 'INTERFACE'
 SYSTEM = 'SISTEMA'
 IMPORTED = 'IMPORTACAO'
+PLATFORM = 'PLATAFORMA'
 
 ORIGIN_LABELS = {
     INTERFACE: 'Interface',
+    PLATFORM: 'Painel da plataforma',
     SYSTEM: 'Sistema',
     IMPORTED: 'Importação',
 }

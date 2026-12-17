@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models, transaction
 from django.db.models import Q
+from django.utils import timezone
 
 from tenancy.context import current_tenant
 from tenancy.exceptions import CrossTenantWrite
@@ -123,6 +124,22 @@ class Tenant(models.Model):
                 old_values=previous, new_values=current,
                 metadata={'logotipo': logo_change} if logo_change else None,
             )
+
+    def set_active(self, value):
+        """Ativa ou desativa o campus pela plataforma, com auditoria; desativar não apaga nada e é reversível.
+
+        Desativado, o endereço do campus responde 404 e as filas dele esperam a reativação.
+        """
+        from audit import catalog
+        from audit.models import AuditLog
+
+        if self.is_active == value:
+            return
+        self.is_active = value
+        self.deactivated_at = None if value else timezone.now()
+        with transaction.atomic():
+            self.save(update_fields=['is_active', 'deactivated_at'])
+            AuditLog.objects.record(catalog.ACTIVATE if value else catalog.DEACTIVATE, catalog.TENANT, resource_id=self.pk)
 
 
 class TenantAwareModel(models.Model):

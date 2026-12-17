@@ -3,6 +3,7 @@ import logging
 from allauth.account.adapter import DefaultAccountAdapter
 from django.core.exceptions import ValidationError
 
+from accounts.reauthentication import mark_authenticated
 from accounts.utils import typed_email
 from audit import catalog
 from audit.models import AuditLog
@@ -41,6 +42,7 @@ class AccountAdapter(DefaultAccountAdapter):
     def login(self, request, user):
         """Entrar pelo endereço de um campus em que a conta tem vínculo ativo é escolher esse campus como o ativo."""
         response = super().login(request, user)
+        mark_authenticated(request)
         tenant = getattr(request, 'tenant', None)
         if tenant is not None and user.active_membership() is not None:
             user.activate_tenant(tenant)

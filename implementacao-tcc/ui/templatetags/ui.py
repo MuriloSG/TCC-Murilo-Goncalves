@@ -4,7 +4,7 @@ from django import template
 from django.template.loader import get_template
 from django.urls import reverse
 
-from ui.navigation import MenuGroup, menu_for
+from ui.navigation import MENU, PLATFORM_MENU, MenuGroup, menu_for
 from ui.pagination import PAGE_PARAMETER
 
 register = template.Library()
@@ -22,8 +22,9 @@ def navigation(context):
     request = context.get('request')
     match = getattr(request, 'resolver_match', None)
     current_name = (match and match.url_name) or ''
+    platform = getattr(request, 'tenant', False) is None and getattr(request, 'urlconf', None) == 'platform_admin.urls'
     items = []
-    for item, url in menu_for(request.user):
+    for item, url in menu_for(request.user, PLATFORM_MENU if platform else MENU):
         entry = {'url': url, 'label': item.label, 'icon_name': item.icon}
         if isinstance(item, MenuGroup):
             entry['children'] = [

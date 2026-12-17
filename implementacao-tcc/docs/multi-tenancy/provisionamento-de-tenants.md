@@ -1,5 +1,7 @@
 # Provisionamento de campi
 
+> **Implementado na F8 (16/12/2026)** em `tenancy/provisioning.py` (`provision_tenant`), na tela Campi > Cadastrar campus do painel e no comando `create_tenant`. Os perfis iniciais vêm de `accounts/initial_roles.py`, com as concessões que Salinas recebeu; as migrations antigas continuam com a própria cópia, porque migration não importa código da aplicação. A conta que já existe é associada sem e-mail novo.
+
 Provisionamento de **dados**: cadastrar um campus e deixá-lo pronto para o primeiro acesso. Não há provisionamento de **infraestrutura** por campus: o wildcard já cobre o novo subdomínio ([domínios](dominios-e-infraestrutura.md)).
 
 ## 1. Entrada

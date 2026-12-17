@@ -1,0 +1,67 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Contas{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">Contas</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Contas</h1>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="lista-contas">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="lista-contas">Contas de todos os campi <span class="count">{{ page_obj.paginator.count }}</span></h2>
+      </div>
+      <form class="filters" method="get" action="{% url 'platform_account_list' %}" role="search" hx-get="{% url 'platform_account_list' %}" hx-target="#tabela-contas" hx-select="#tabela-contas" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, input changed delay:300ms from:input[name=busca], search from:input[name=busca]">
+        <div class="control">
+          <label class="sr-only" for="{{ filters.busca.id_for_label }}">Buscar por nome ou e-mail</label>
+          {% icon "search" %}{{ filters.busca }}
+        </div>
+        <noscript><button class="btn-secondary" type="submit">{% icon "search" %}Buscar</button></noscript>
+      </form>
+    </div>
+    <div id="tabela-contas">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">E-mail</th>
+          <th scope="col">Situação</th>
+          <th scope="col" class="cell-actions">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for account in page_obj %}
+          <tr>
+            <td class="cell-primary" data-label="Nome">{{ account.name }}{% if account.is_superadmin %}<span class="person-detail">Administrador da plataforma</span>{% endif %}</td>
+            <td data-label="E-mail">{{ account.email }}</td>
+            <td data-label="Situação">{% if account.is_active %}{% include "ui/components/badge.html" with tone="success" icon="check" label="Ativa" %}{% else %}{% include "ui/components/badge.html" with tone="info" icon="circle-minus" label="Inativa" %}{% endif %}</td>
+            <td class="cell-actions" data-label="Ações">
+              <div class="row-actions">
+                <a class="icon-btn" href="{% url 'platform_account_detail' account.pk %}" aria-label="Ver a conta">{% icon "arrow-right" %}<span class="tip" role="tooltip">Ver a conta</span></a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          {% if filtered %}{% url 'platform_account_list' as clear_url %}
+            {% include "ui/components/empty_row.html" with colspan=4 message="Nenhuma conta encontrada para a busca." clear_url=clear_url clear_label="Limpar busca" %}
+          {% else %}
+            {% include "ui/components/empty_row.html" with colspan=4 message="Nenhuma conta cadastrada." %}
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% include "ui/components/pagination.html" with noun="conta" noun_plural="contas" %}
+    </div>
+  </section>
+{% endblock %}

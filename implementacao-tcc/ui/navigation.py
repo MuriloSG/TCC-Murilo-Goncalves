@@ -69,17 +69,26 @@ MENU = (
     MenuGroup('Configurações', 'wrench', (
         MenuItem('Gerais', 'list-checks', 'settings_general', (('CONFIGURACAO.EDITAR', 'settings_general'),)),
         MenuItem('Campus', 'school', 'tenant_identity', (('CONFIGURACAO.EDITAR', 'tenant_identity'),)),
-        MenuItem('E-mail', 'mail', 'settings_email', (('CONFIGURACAO.EDITAR', 'settings_email'),)),
     )),
 )
 
 ADMIN_GROUPS = ('Administração', 'Configurações')
 
 
-def menu_for(user):
+PLATFORM_MENU = (
+    MenuItem('Início', 'layout-dashboard', 'home', (('PLATAFORMA.ADMINISTRAR', 'home'),)),
+    MenuItem('Campi', 'school', 'platform_tenant_', (('PLATAFORMA.ADMINISTRAR', 'platform_tenant_list'),)),
+    MenuItem('Contas', 'users', 'platform_account_', (('PLATAFORMA.ADMINISTRAR', 'platform_account_list'),)),
+    MenuItem('Auditoria', 'scroll-text', 'platform_audit', (('PLATAFORMA.ADMINISTRAR', 'platform_audit'),)),
+    MenuItem('E-mail', 'mail', 'settings_email', (('PLATAFORMA.ADMINISTRAR', 'settings_email'),)),
+)
+"""Menu do painel da plataforma, no host `admin.`, onde as rotas dos campi não existem."""
+
+
+def menu_for(user, menu=MENU):
     """Itens liberados ao usuário, como pares (item, url), na ordem do menu."""
     entries = []
-    for item in MENU:
+    for item in menu:
         url = item.url_for(user)
         if url:
             entries.append((item, url))

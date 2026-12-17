@@ -30,7 +30,8 @@ Depois:
 
 - `http://salinas.localhost:8000/` abre o calendário público do Campus Salinas, sem login. Cada campus responde no próprio subdomínio (`<slug>.localhost`), e o Campus Salinas é criado pelas migrations. `http://localhost:8000/`, o domínio base, lista os campi e tem o login central, que leva aos campi da conta; endereços de campus inexistente ou desativado respondem 404. No desenvolvimento, com `DJANGO_SESSION_COOKIE_DOMAIN` vazio, a sessão vale só no endereço em que foi aberta: entre pelo endereço do campus.
 - `http://salinas.localhost:8000/contas/login/` é a entrada do sistema, com o e-mail e a senha do superadmin.
-- Cadastre um servidor de e-mail em **Configurações > E-mail** (veja [E-mails no desenvolvimento](#e-mails-no-desenvolvimento)). Sem isso nenhum e-mail sai, nem nos logs.
+- `http://admin.localhost:8000/` é o painel da plataforma, só do superadmin: campi, administradores dos campi, contas, auditoria e servidor de e-mail. Um campus novo é cadastrado lá ou com o comando `create_tenant`, como `make manage cmd="create_tenant --name 'IFNMG Campus Salinas' --short-name Salinas --slug salinas --admin-email maria@ifnmg.edu.br --admin-name 'Maria Souza'"`. Com o nome e o endereço do Campus Salinas, que já existe, o comando não cria outro campus: só completa o que faltar e torna a conta administradora dele.
+- Cadastre um servidor de e-mail no painel da plataforma, em **E-mail** (veja [E-mails no desenvolvimento](#e-mails-no-desenvolvimento)). Sem isso nenhum e-mail sai, nem nos logs.
 
 O acesso a cada campus vem do vínculo da conta com ele, com o perfil ou como administrador do campus; o superadmin é o administrador da plataforma e não tem acesso implícito aos campi. Para tornar um usuário administrador de um campus: `make manage cmd="set_campus_admin maria@ifnmg.edu.br --campus salinas --grant"` (ou `--revoke`). Para conceder ou retirar o superadmin: `make manage cmd="set_superadmin maria@ifnmg.edu.br --grant"` (ou `--revoke`).
 
@@ -134,7 +135,7 @@ DJANGO_LOCAL_DATABASE=db:5432/agendamento
 
 ## E-mails no desenvolvimento
 
-O backend padrão é o de console: as mensagens aparecem em `make logs`. Mesmo assim, o servidor de e-mail precisa estar cadastrado em **Configurações > E-mail**; sem ele, nenhum e-mail sai e os envios do outbox ficam retidos. Para ver os e-mails nos logs, cadastre qualquer servidor (por exemplo `localhost`, porta `25`, segurança "Nenhuma", sem usuário).
+O backend padrão é o de console: as mensagens aparecem em `make logs`. Mesmo assim, o servidor de e-mail precisa estar cadastrado no painel da plataforma (`http://admin.localhost:8000/configuracoes/email/`); sem ele, nenhum e-mail sai e os envios do outbox ficam retidos. Para ver os e-mails nos logs, cadastre qualquer servidor (por exemplo `localhost`, porta `25`, segurança "Nenhuma", sem usuário).
 
 Para enviar de verdade, por exemplo pelo Gmail, defina no `.env` o backend SMTP e cadastre na tela o servidor `smtp.gmail.com`, a porta `587`, a segurança STARTTLS, a conta e uma senha de app:
 

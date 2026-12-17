@@ -1,0 +1,74 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}{{ tenant.name }}{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<a href="{% url 'platform_tenant_list' %}">Campi</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">{{ tenant.short_name }}</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ tenant.name }}</h1>
+    </div>
+    <div class="page-actions">
+      <a class="btn-secondary" href="{% url 'platform_tenant_status' tenant.slug %}" hx-get="{% url 'platform_tenant_status' tenant.slug %}" hx-target="#modal">{% if tenant.is_active %}{% icon "circle-minus" %}Desativar campus{% else %}{% icon "check" %}Reativar campus{% endif %}</a>
+      <a class="btn-primary" href="{% url 'platform_tenant_edit' tenant.slug %}" hx-get="{% url 'platform_tenant_edit' tenant.slug %}" hx-target="#modal">{% icon "pencil" %}Editar campus</a>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="dados-campus">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="dados-campus">Dados do campus</h2>
+      </div>
+    </div>
+    <dl class="detail-grid">
+      <div><dt>Nome curto</dt><dd>{{ tenant.short_name }}</dd></div>
+      <div><dt>Endereço</dt><dd>{% if tenant.is_active %}<a class="link" href="{{ url }}">{{ url }}</a>{% else %}{{ url }}{% endif %}</dd></div>
+      <div><dt>Nome do remetente</dt><dd>{{ tenant.sender_name|default:"Remetente da plataforma" }}</dd></div>
+      <div><dt>Situação</dt><dd>{% if tenant.is_active %}{% include "ui/components/badge.html" with tone="success" icon="check" label="Ativo" %}{% else %}{% include "ui/components/badge.html" with tone="info" icon="circle-minus" label="Desativado" %}{% endif %}</dd></div>
+      <div><dt>Vínculos ativos</dt><dd>{{ membership_count }}</dd></div>
+      <div><dt>Cadastrado em</dt><dd>{{ tenant.created_at|date:"SHORT_DATE_FORMAT" }}</dd></div>
+    </dl>
+  </section>
+  <section class="card" aria-labelledby="administradores">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="administradores">Administradores do campus</h2>
+      </div>
+      <a class="btn-secondary" href="{% url 'platform_tenant_admin_add' tenant.slug %}" hx-get="{% url 'platform_tenant_admin_add' tenant.slug %}" hx-target="#modal">{% icon "shield-plus" %}Nomear administrador</a>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">E-mail</th>
+          <th scope="col">Vínculo</th>
+          <th scope="col" class="cell-actions">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for membership in admins %}
+          <tr>
+            <td class="cell-primary" data-label="Nome"><a class="link" href="{% url 'platform_account_detail' membership.user.pk %}">{{ membership.user.name }}</a></td>
+            <td data-label="E-mail">{{ membership.user.email }}</td>
+            <td data-label="Vínculo">{% if membership.is_active and membership.user.is_active %}{% include "ui/components/badge.html" with tone="success" icon="check" label="Ativo" %}{% else %}{% include "ui/components/badge.html" with tone="info" icon="circle-minus" label="Inativo" %}{% endif %}</td>
+            <td class="cell-actions" data-label="Ações">
+              <div class="row-actions">
+                <a class="icon-btn" href="{% url 'platform_tenant_admin_revoke' tenant.slug membership.user.pk %}" hx-get="{% url 'platform_tenant_admin_revoke' tenant.slug membership.user.pk %}" hx-target="#modal" aria-label="Retirar a administração">{% icon "shield-alert" %}<span class="tip" role="tooltip">Retirar a administração</span></a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          {% include "ui/components/empty_row.html" with colspan=4 message="O campus está sem administrador." %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

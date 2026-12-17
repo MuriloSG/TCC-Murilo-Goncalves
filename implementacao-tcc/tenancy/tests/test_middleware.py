@@ -43,7 +43,7 @@ class TenantMiddlewareTests(IsolatedCasesMixin, TestCase):
     def test_hosts_without_an_active_tenant_get_404(self):
         Tenant.objects.create(name='Campus Pirapora', short_name='Pirapora', slug='pirapora', is_active=False)
         for host in (
-            'www.testserver', 'admin.testserver', 'lab.salinas.testserver',
+            'www.testserver', 'lab.salinas.testserver',
             'arinos.testserver', 'pirapora.testserver',
         ):
             with self.subTest(host), self.assertRaises(Http404):

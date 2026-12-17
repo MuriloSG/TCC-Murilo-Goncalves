@@ -1,0 +1,70 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Auditoria da plataforma{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">Auditoria</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Auditoria da plataforma</h1>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="lista-auditoria">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="lista-auditoria">Registros <span class="count">{{ page_obj.paginator.count }}</span></h2>
+      </div>
+      <form class="filters" method="get" action="{% url 'platform_audit' %}" hx-get="{% url 'platform_audit' %}" hx-target="#tabela-auditoria" hx-select="#tabela-auditoria" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, change from:select[name=campus]">
+        <div>
+          <label class="sr-only" id="{{ filters.campus.auto_id }}_rotulo" for="{{ filters.campus.id_for_label }}">Campus</label>
+          {% include "ui/components/select.html" with field=filters.campus %}
+        </div>
+        <noscript><button class="btn-secondary" type="submit">{% icon "search" %}Filtrar</button></noscript>
+      </form>
+    </div>
+    <div id="tabela-auditoria">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Data e hora</th>
+          <th scope="col">Campus</th>
+          <th scope="col">Usuário</th>
+          <th scope="col">Ação</th>
+          <th scope="col">Módulo</th>
+          <th scope="col">Origem</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in page_obj %}
+          <tr>
+            <td class="cell-primary" data-label="Data e hora">{{ entry.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+            <td data-label="Campus">{{ entry.tenant.short_name|default:"Plataforma" }}</td>
+            <td data-label="Usuário">{{ entry.user.name|default:"Sistema" }}</td>
+            <td data-label="Ação">{{ entry.action_label }}</td>
+            <td data-label="Módulo">
+              {{ entry.resource_label }}
+              {% if entry.resource_id %}<span class="person-detail">Registro {{ entry.resource_id }}</span>{% endif %}
+            </td>
+            <td data-label="Origem">{{ entry.origin_label }}</td>
+          </tr>
+        {% empty %}
+          {% if filtered %}{% url 'platform_audit' as clear_url %}
+            {% include "ui/components/empty_row.html" with colspan=6 message="Nenhum registro de auditoria encontrado para o filtro." clear_url=clear_url clear_label="Limpar filtro" %}
+          {% else %}
+            {% include "ui/components/empty_row.html" with colspan=6 message="Nenhum registro de auditoria." %}
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% include "ui/components/pagination.html" with noun="registro" noun_plural="registros" %}
+    </div>
+  </section>
+{% endblock %}

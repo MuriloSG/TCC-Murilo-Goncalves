@@ -13,7 +13,7 @@ As notificações do sistema não geram e-mail.
 
 ## Servidor SMTP
 
-Configurado na interface, em **Configurações > E-mail** (`/configuracoes/email/`), com `CONFIGURACAO.EDITAR`. Model: `SystemSetting` com `kind = SMTP`, uma linha só, valor JSON validado por `SmtpSettings`.
+Configurado no painel da plataforma, em **E-mail** (`admin.<domínio>/configuracoes/email/`), só pelo superadmin: o servidor é um só para todos os campi. Model: `SystemSetting` com `kind = SMTP`, uma linha só, valor JSON validado por `SmtpSettings`.
 
 | Campo | Regra |
 |---|---|

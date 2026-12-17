@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     'reports',
     'system_settings',
     'tutorials',
+    'platform_admin',
     'allauth',
     'allauth.account',
 ]

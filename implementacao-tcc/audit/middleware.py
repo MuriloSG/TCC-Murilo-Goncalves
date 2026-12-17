@@ -6,6 +6,7 @@ from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from audit import catalog
 from audit.context import Actor, acting_as
 from audit.models import AuditLog
+from tenancy.middleware import PLATFORM_URLCONF
 
 
 def client_ip(request):
@@ -22,7 +23,7 @@ def request_actor(request):
         user=user if user is not None and user.is_authenticated else None,
         ip_address=client_ip(request),
         user_agent=request.META.get('HTTP_USER_AGENT', ''),
-        origin=catalog.INTERFACE,
+        origin=catalog.PLATFORM if getattr(request, 'urlconf', None) == PLATFORM_URLCONF else catalog.INTERFACE,
     )
 
 

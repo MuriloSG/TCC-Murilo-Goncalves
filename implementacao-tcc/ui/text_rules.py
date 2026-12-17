@@ -86,7 +86,7 @@ PROPER_NOUNS = (
 )
 
 CAMPUS_NAME = re.compile(r'\bCampus(?: [A-ZÀ-Ý][\wÀ-ÿ-]*)+')
-"""Nome de qualquer campus, como "Campus Januária", reconhecido pela forma e não por uma lista."""
+"""Nome de qualquer campus, como "Campus Salinas", reconhecido pela forma e não por uma lista."""
 
 CAPITALIZED_ELEMENTS = frozenset({
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'title', 'button', 'a', 'th', 'label', 'legend', 'dt',

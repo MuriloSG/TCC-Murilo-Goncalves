@@ -1,0 +1,11 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}{{ submit_label }}{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">{{ submit_label }}</span></li>
+{% endblock %}
+
+{% block content %}{% include "platform_admin/confirm_modal.html" %}{% endblock %}

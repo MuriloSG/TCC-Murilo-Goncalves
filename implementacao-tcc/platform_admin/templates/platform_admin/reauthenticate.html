@@ -1,0 +1,18 @@
+{% extends "ui/layouts/auth.html" %}
+{% load ui %}
+
+{% block title %}Confirmar a senha{% endblock %}
+
+{% block content %}
+  <div class="auth-heading">
+    <h1>Confirmar a senha</h1>
+    <p>Para alterar a plataforma, confirme a senha da conta {{ user.email }}. A confirmação vale por 15 minutos.</p>
+  </div>
+  <form class="form-fields" method="post" action="{% url 'platform_reauthenticate' %}">
+    {% csrf_token %}
+    {% include "ui/forms/form_errors.html" %}
+    {% include "ui/forms/field.html" with field=form.password icon="lock" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn-primary" type="submit">{% icon "arrow-right" %}Confirmar</button>
+  </form>
+{% endblock %}

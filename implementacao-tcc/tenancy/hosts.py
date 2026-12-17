@@ -45,6 +45,11 @@ def is_apex(host):
     return split_host(host) == settings.TENANT_BASE_DOMAIN
 
 
+def is_platform_host(host):
+    """Diz se o host é o do painel da plataforma, `<PLATFORM_ADMIN_SUBDOMAIN>.<domínio base>`."""
+    return split_host(host) == f'{settings.PLATFORM_ADMIN_SUBDOMAIN}.{settings.TENANT_BASE_DOMAIN}'
+
+
 def active_tenant(slug):
     """Campus ativo do slug, ou `None`, sem distinguir campus inexistente de desativado.
 

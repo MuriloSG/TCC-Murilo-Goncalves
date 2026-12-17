@@ -177,6 +177,15 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F8. Administração global e provisionamento
 
+- **Situação:** **concluída em 16/12/2026.** O host `admin.<domínio base>` passa a responder pelo URLConf `platform_admin.urls`, sem campus no contexto, e só ao superadmin ativo (`PLATAFORMA.ADMINISTRAR`, que `has_perm` só concede fora de campus e que nenhum perfil nem vínculo dá). Na F8:
+  - telas de campi (lista, cadastro, dados, edição do nome, da sigla e do remetente, desativação e reativação), de administradores de cada campus (nomear por e-mail e retirar), de contas (busca em todos os campi, vínculos e desativação da conta inteira), de auditoria com filtro por campus ou só a plataforma, e a página inicial com contagens por campus;
+  - `tenancy/provisioning.py` com `provision_tenant`, chamado pela tela e pelo comando `create_tenant`: campus, configuração geral, perfis Administrador e Docente (`accounts/initial_roles.py`, com as mesmas concessões que Salinas recebeu) e o administrador inicial, numa transação; conta nova recebe o e-mail de definição de senha com o link do campus, conta existente é associada. Repetir com o mesmo endereço e nome completa o que faltar; com outro nome, recusa;
+  - a tela do servidor de e-mail saiu dos campi (rotas, menu e ajuda) e foi para o painel; o administrador do campus deixa de alcançá-la;
+  - desativar a conta pelo painel encerra as sessões e as notificações em tempo real em todos os campi dela, com a continuidade administrativa de cada campus;
+  - as escritas do painel pedem a senha de novo quando o último login ou a última confirmação tem mais de 15 minutos; a confirmação é própria (`accounts/reauthentication.py`), sem a tela de reautenticação do allauth;
+  - a auditoria das ações do painel tem a origem nova "Painel da plataforma"; as ações num campus ficam com o campus do registro;
+  - o layout das telas é o mesmo dos campi; sem campus, o menu é o da plataforma e somem a ajuda, as notificações e as informações pessoais.
+- **Desvios:** o acesso de suporte (vínculo temporário do superadmin com um campus) e a edição do e-mail e do nome de uma conta compartilhada não foram feitos: o superadmin entra num campus por um vínculo comum, nomeando-se pelo painel. O endereço do campus não muda depois do cadastro. Retirar a administração segue a continuidade administrativa de sempre: basta ficar no campus alguém com toda a gestão de usuários, mesmo sem ser administrador do campus.
 - **Objetivo:** painel em `admin.` e cadastro de campi.
 - **Alterações:** app `platform_admin` (URLConf, telas de campi, administradores, contas, indicadores, auditoria, SMTP); `provision_tenant` e comando `create_tenant`; `accounts/initial_roles.py`; reautenticação; matriz de rotas da plataforma.
 - **Apps:** `platform_admin` (novo), `tenancy`, `accounts`, `system_settings`, `audit`.

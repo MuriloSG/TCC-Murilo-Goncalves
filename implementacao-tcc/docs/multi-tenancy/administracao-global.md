@@ -1,5 +1,7 @@
 # Administração global da plataforma
 
+> **Implementado na F8 (16/12/2026).** O que mudou em relação a esta proposta está no [plano](plano-de-implementacao.md#f8-administração-global-e-provisionamento): sem acesso de suporte nem edição de conta compartilhada; a confirmação da senha é própria do projeto; as rotas não usam namespace, e as do servidor de e-mail mantêm os nomes `settings_email*`.
+
 ## 1. Situação atual (encontrado no código)
 
 - Não há `django.contrib.admin` (`config/settings.py:63-87`) e o projeto decidiu não usá-lo (ADR 3 em [`../decisoes/README.md`](../decisoes/README.md)): ele autoriza por `is_staff`/`is_superuser` e contornaria as operações que garantem as regras.

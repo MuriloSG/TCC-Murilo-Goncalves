@@ -1,0 +1,60 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Campi{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">Campi</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Campi</h1>
+    </div>
+    <div class="page-actions">
+      <a class="btn-primary" href="{% url 'platform_tenant_create' %}" hx-get="{% url 'platform_tenant_create' %}" hx-target="#modal">{% icon "plus" %}Cadastrar campus</a>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="lista-campi">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="lista-campi">Campi cadastrados</h2>
+      </div>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Campus</th>
+          <th scope="col">Endereço</th>
+          <th scope="col">Situação</th>
+          <th scope="col">Vínculos ativos</th>
+          <th scope="col">Cadastrado em</th>
+          <th scope="col" class="cell-actions">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tenant in tenants %}
+          <tr>
+            <td class="cell-primary" data-label="Campus">{{ tenant.name }}<span class="person-detail">{{ tenant.short_name }}</span></td>
+            <td data-label="Endereço">{{ tenant.url }}</td>
+            <td data-label="Situação">{% if tenant.is_active %}{% include "ui/components/badge.html" with tone="success" icon="check" label="Ativo" %}{% else %}{% include "ui/components/badge.html" with tone="info" icon="circle-minus" label="Desativado" %}{% endif %}</td>
+            <td data-label="Vínculos ativos">{{ tenant.membership_count }}</td>
+            <td data-label="Cadastrado em">{{ tenant.created_at|date:"SHORT_DATE_FORMAT" }}</td>
+            <td class="cell-actions" data-label="Ações">
+              <div class="row-actions">
+                <a class="icon-btn" href="{% url 'platform_tenant_detail' tenant.slug %}" aria-label="Ver o campus">{% icon "arrow-right" %}<span class="tip" role="tooltip">Ver o campus</span></a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          {% include "ui/components/empty_row.html" with colspan=6 message="Nenhum campus cadastrado." %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

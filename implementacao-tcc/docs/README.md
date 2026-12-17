@@ -51,6 +51,7 @@ Os documentos descrevem o comportamento do código revisado em 09/10/2026. Para 
 
 - [Diagramas](diagramas/README.md): DER conceitual e DER físico no padrão do brModelo, com SVG e PNG, e as restrições do banco.
 - [Deploy](operacao/deploy.md): o que existe, o que falta, passos depois de subir uma instância.
+- [Implantação na Railway](operacao/railway.md): serviços, variáveis, domínio coringa, DNS, conferências, backup e o ensaio local de produção com HTTPS.
 
 ## Decisões
 

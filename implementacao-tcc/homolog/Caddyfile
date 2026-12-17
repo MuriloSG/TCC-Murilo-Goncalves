@@ -1,0 +1,10 @@
+# Proxy do ensaio local de produção: faz o papel da Railway, com HTTPS e certificado coringa próprios.
+{
+	local_certs
+	skip_install_trust
+}
+
+ifagenda.test, *.ifagenda.test {
+	tls internal
+	reverse_proxy web:8000
+}

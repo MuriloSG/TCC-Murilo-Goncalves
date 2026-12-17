@@ -1,0 +1,39 @@
+# Ensaio local de produção, sobre o compose.yaml: a imagem real com DEBUG desligado, o Daphne e um Caddy
+# na frente fazendo o papel da Railway, com HTTPS e certificado coringa em *.ifagenda.test.
+# Use pelos alvos homolog-* do Makefile, que separam o projeto, os volumes e os segredos do desenvolvimento.
+
+x-homolog-env: &homolog-env
+  DJANGO_CSRF_TRUSTED_ORIGINS: https://ifagenda.test:8443,https://*.ifagenda.test:8443
+  DJANGO_TRUSTED_PROXY_SSL_HEADER: HTTP_X_FORWARDED_PROTO
+  DJANGO_TRUSTED_PROXY_COUNT: "1"
+
+services:
+  web:
+    image: ifagenda-homolog
+    command: daphne --bind 0.0.0.0 --port 8000 --proxy-headers config.asgi:application
+    volumes: !reset []
+    ports: !reset []
+    environment: *homolog-env
+
+  worker:
+    image: ifagenda-homolog
+    volumes: !reset []
+    environment: *homolog-env
+
+  import_worker:
+    image: ifagenda-homolog
+    volumes: !reset []
+    environment: *homolog-env
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "8443:443"
+    volumes:
+      - ./homolog/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:

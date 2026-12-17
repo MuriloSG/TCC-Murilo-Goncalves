@@ -6,6 +6,7 @@ from django.test.client import RequestFactory
 from config.testing import IsolatedCasesMixin
 from tenancy.checks import deployment_settings
 from tenancy.context import current_tenant, without_tenant
+from tenancy.hosts import tenant_url
 from tenancy.middleware import TenantMiddleware
 from tenancy.models import Tenant
 
@@ -62,6 +63,17 @@ class TenantMiddlewareTests(IsolatedCasesMixin, TestCase):
         with self.subTest('fora de ALLOWED_HOSTS'), self.assertLogs('django.security.DisallowedHost', 'ERROR'):
             self.assertEqual(self.client.get('/', headers={'host': 'salinas.example.com'}).status_code, 400)
 
+    def test_behind_the_proxy_the_campus_still_comes_from_the_host(self):
+        """Atrás da Railway: o `X-Forwarded-Host` só vale se ligado, e o `X-Forwarded-Proto` faz os links em HTTPS."""
+        forwarded = {'HTTP_X_FORWARDED_HOST': 'januaria.testserver', 'HTTP_X_FORWARDED_PROTO': 'https'}
+        with self.case('cabeçalho do proxy ignorado por padrão'):
+            self.assertEqual(run('salinas.testserver', **forwarded), 'salinas')
+        with self.case('ligado, ele substitui o host'), override_settings(USE_X_FORWARDED_HOST=True):
+            self.assertEqual(run('interno.railway.internal', **forwarded), 'januaria')
+        with self.case('HTTPS informado pelo proxy'), override_settings(SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https')):
+            request = RequestFactory().get('/', HTTP_HOST='salinas.testserver', **forwarded)
+            self.assertEqual(tenant_url(request, self.januaria), 'https://januaria.testserver/')
+
     @override_settings(ALLOWED_HOSTS=['.testserver', '192.168.0.10'], DEFAULT_TENANT='salinas')
     def test_default_tenant_only_with_debug(self):
         with override_settings(DEBUG=True):
@@ -95,15 +107,30 @@ class DeploymentSettingsTests(SimpleTestCase):
             return [problem.id for problem in deployment_settings(None)]
 
     def test_domain_settings(self):
-        production = {'TENANT_BASE_DOMAIN': 'exemplo.com.br', 'DEFAULT_TENANT': ''}
+        production = {
+            'TENANT_BASE_DOMAIN': 'exemplo.com.br', 'DEFAULT_TENANT': '', 'ALLOWED_HOSTS': ['.exemplo.com.br'],
+            'SESSION_COOKIE_DOMAIN': '.exemplo.com.br', 'CSRF_COOKIE_DOMAIN': None,
+            'CSRF_TRUSTED_ORIGINS': ['https://exemplo.com.br', 'https://*.exemplo.com.br'],
+            'SITE_URL': 'https://salinas.exemplo.com.br', 'SECURE_PROXY_SSL_HEADER': ('HTTP_X_FORWARDED_PROTO', 'https'),
+        }
         cases = {
-            'produção': ({'SESSION_COOKIE_DOMAIN': '.exemplo.com.br'}, []),
-            'cookie restrito ao host': ({'SESSION_COOKIE_DOMAIN': None}, []),
-            'domínio de desenvolvimento': ({'TENANT_BASE_DOMAIN': 'localhost'}, ['tenancy.E003']),
+            'produção': ({}, []),
+            'porta fora do padrão': ({
+                'CSRF_TRUSTED_ORIGINS': ['https://exemplo.com.br:8443', 'https://*.exemplo.com.br:8443'],
+                'SITE_URL': 'https://salinas.exemplo.com.br:8443',
+            }, []),
+            'domínio de desenvolvimento': ({'TENANT_BASE_DOMAIN': 'localhost'}, ['tenancy.E003', 'tenancy.E005', 'tenancy.E004', 'tenancy.E008', 'tenancy.E009']),
+            'hosts sem os campi': ({'ALLOWED_HOSTS': ['exemplo.com.br', 'salinas.exemplo.com.br']}, ['tenancy.E005']),
+            'cookie restrito ao host': ({'SESSION_COOKIE_DOMAIN': None}, ['tenancy.E006']),
+            'cookie CSRF com domínio': ({'CSRF_COOKIE_DOMAIN': '.exemplo.com.br'}, ['tenancy.E007']),
+            'origens sem os campi': ({'CSRF_TRUSTED_ORIGINS': ['https://exemplo.com.br']}, ['tenancy.E008']),
+            'links sem HTTPS': ({'SITE_URL': 'http://salinas.exemplo.com.br'}, ['tenancy.E009']),
+            'links de outro domínio': ({'SITE_URL': 'https://exemplo.org'}, ['tenancy.E009']),
+            'sem o cabeçalho do proxy': ({'SECURE_PROXY_SSL_HEADER': None}, ['tenancy.W002']),
             'cookie fora do domínio base': ({'SESSION_COOKIE_DOMAIN': '.com.br'}, ['tenancy.E004']),
             'cookie de domínio parecido': ({'SESSION_COOKIE_DOMAIN': '.outro-exemplo.com.br'}, ['tenancy.E004']),
             'campus padrão': ({'DEFAULT_TENANT': 'salinas'}, ['tenancy.W001']),
         }
         for name, (values, expected) in cases.items():
             with self.subTest(name):
-                self.assertEqual(self.ids(**{'SESSION_COOKIE_DOMAIN': None, **production, **values}), expected)
+                self.assertEqual(self.ids(**{**production, **values}), expected)

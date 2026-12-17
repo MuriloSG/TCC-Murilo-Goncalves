@@ -1,11 +1,12 @@
 COMPOSE = docker compose
 MANAGE = $(COMPOSE) run --rm web python manage.py
+HOMOLOG = docker compose -p ifagenda-homolog --env-file homolog/.env -f compose.yaml -f compose.homolog.yaml
 
 .DEFAULT_GOAL := help
 
 LOCAL_IP = $(shell ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || hostname -I 2>/dev/null | awk '{print $$1}')
 
-.PHONY: help up dev-network down logs migrate makemigrations test coverage shell manage css npm psql reset-db mark-local-db clear-data delete-users set-passwords er-diagram er-images space-template
+.PHONY: help up dev-network down logs migrate makemigrations test coverage shell manage css npm psql reset-db mark-local-db clear-data delete-users set-passwords er-diagram er-images space-template homolog-up homolog-down homolog-logs homolog-manage homolog-check homolog-ca homolog-backup homolog-restore
 
 help: ## Lista os comandos disponíveis
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -81,3 +82,54 @@ delete-users: ## ATENÇÃO: exclui os usuários que não são superadmin e os v�
 
 set-passwords: ## Define a senha padrão de desenvolvimento para todos os usuários
 	$(MANAGE) set_passwords
+
+homolog/.env:
+	@printf '%s\n' \
+		"POSTGRES_PASSWORD=$$(openssl rand -hex 24)" \
+		"REDIS_PASSWORD=$$(openssl rand -hex 24)" \
+		"DJANGO_SECRET_KEY=$$(openssl rand -hex 40)" \
+		"DJANGO_CREDENTIALS_KEY=$$(openssl rand -hex 40)" \
+		"DJANGO_DEBUG=0" \
+		"DJANGO_ALLOWED_HOSTS=.ifagenda.test" \
+		"DJANGO_TENANT_BASE_DOMAIN=ifagenda.test" \
+		"DJANGO_SESSION_COOKIE_DOMAIN=.ifagenda.test" \
+		"DJANGO_SITE_URL=https://salinas.ifagenda.test:8443" > $@
+	@echo "Segredos do ensaio gerados em $@."
+
+homolog-up: homolog/.env ## Sobe o ensaio local de produção (HTTPS e coringa em *.ifagenda.test:8443), separado do desenvolvimento
+	$(HOMOLOG) build web
+	$(HOMOLOG) up -d --wait db redis
+	$(HOMOLOG) run --rm web python manage.py migrate
+	$(HOMOLOG) up -d --no-build web worker import_worker caddy
+	@echo
+	@echo "Ensaio no ar. Uma vez, adicione ao /etc/hosts (precisa de sudo):"
+	@echo "  127.0.0.1 ifagenda.test admin.ifagenda.test salinas.ifagenda.test januaria.ifagenda.test"
+	@echo "Endereços: https://ifagenda.test:8443/, https://salinas.ifagenda.test:8443/ e https://admin.ifagenda.test:8443/"
+	@echo "Primeiro acesso: make homolog-manage cmd=create_superadmin. Certificado: make homolog-ca."
+
+homolog-down: ## Para o ensaio local de produção (os dados dele são mantidos)
+	$(HOMOLOG) down
+
+homolog-logs: ## Acompanha os logs do ensaio local de produção
+	$(HOMOLOG) logs -f
+
+homolog-manage: ## Executa um comando do manage.py no ensaio (ex.: make homolog-manage cmd="create_tenant --help")
+	$(HOMOLOG) run --rm web python manage.py $(cmd)
+
+homolog-check: ## Roda o check --deploy com a configuração do ensaio
+	$(HOMOLOG) run --rm web python manage.py check --deploy
+
+homolog-backup: ## Gera em homolog/backups/ a cópia do banco do ensaio no formato do pg_dump, como na produção
+	@mkdir -p homolog/backups
+	$(HOMOLOG) exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --format=custom' > homolog/backups/ifagenda-$$(date +%Y%m%d-%H%M%S).dump
+	@ls -t homolog/backups/*.dump | head -1
+
+homolog-restore: ## Restaura no banco do ensaio uma cópia (ex.: make homolog-restore arq=homolog/backups/ifagenda-20261216-120000.dump)
+	@test -f "$(arq)" || { echo "Informe a cópia: make homolog-restore arq=homolog/backups/<arquivo>.dump"; exit 1; }
+	$(HOMOLOG) stop web worker import_worker
+	$(HOMOLOG) exec -T db sh -c 'pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --clean --if-exists --no-owner --single-transaction' < $(arq)
+	$(HOMOLOG) start web worker import_worker
+
+homolog-ca: ## Copia para homolog/raiz-caddy.crt o certificado raiz do ensaio, para confiar nele no navegador
+	$(HOMOLOG) cp caddy:/data/caddy/pki/authorities/local/root.crt homolog/raiz-caddy.crt
+	@echo "Abra homolog/raiz-caddy.crt no Acesso às Chaves e marque como confiável, ou aceite o aviso do navegador."

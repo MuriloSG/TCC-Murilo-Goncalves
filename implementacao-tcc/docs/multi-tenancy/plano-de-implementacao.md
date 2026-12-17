@@ -212,6 +212,12 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F10. Infraestrutura Railway e domínio
 
+- **Situação:** **preparada em 16/12/2026; falta a execução com o domínio e a conta da Railway.**
+  - o `check --deploy` recusa a combinação errada de domínio base, hosts, cookies, origens do CSRF e links dos e-mails (`tenancy.E005`–`E009`, `W002`);
+  - testado que o campus vem do `Host` e que o `X-Forwarded-Host` só vale se ligado, e que os links saem em HTTPS atrás do proxy;
+  - ensaio local de produção (`make homolog-up`): a imagem real atrás de um Caddy com HTTPS e certificado coringa em `*.ifagenda.test`, com sessão entre campi, troca de campus, CSRF por host, WebSocket, cópia e restauração conferidos;
+  - passo a passo com serviços, variáveis, DNS, conferências e backup em [implantação na Railway](../operacao/railway.md).
+  - Desvio: o `www.` responde 404, sem registro próprio no DNS.
 - **Objetivo:** wildcard funcionando em homologação e produção.
 - **Alterações:** DNS (apex, wildcard, `_acme-challenge`, TXT), domínios no serviço `web`, variáveis, teste do cabeçalho `Host` ([domínios, 3](dominios-e-infraestrutura.md#3-railway)), backup agendado.
 - **Dependências:** F0. Pode começar cedo (propagação de até 72 h).

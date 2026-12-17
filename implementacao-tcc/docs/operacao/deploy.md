@@ -97,4 +97,4 @@ python manage.py create_superadmin    # primeiro acesso, sem perfil
 
 ## Pendente
 
-A escolha da hospedagem, do proxy, da coleta de logs e da rotina de backup, e um arquivo de orquestração de produção (compose ou equivalente) para o destino escolhido. Nada disso foi feito porque o sistema ainda não foi implantado.
+A hospedagem escolhida é a Railway, que também faz o papel do proxy; os passos, as variáveis, o DNS e a rotina de backup estão em [implantação na Railway](railway.md), já ensaiados localmente com `make homolog-up`. Falta executá-los com o domínio e a conta, e escolher a coleta de logs.

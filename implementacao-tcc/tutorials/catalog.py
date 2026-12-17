@@ -873,7 +873,7 @@ GENERAL_SETTINGS = Feature(
     steps=(
         Step(
             text='Em Configurações, escolha Gerais. A tela mostra as regras dos agendamentos e da auditoria. Cada mudança é salva na hora.',
-            alt='Tela Configurações gerais com os grupos Agendamentos e Auditoria destacados.',
+            alt='Tela Configurações gerais com as seções Agendamentos e Auditoria destacadas.',
             marks=('Agendamentos', 'Auditoria'),
         ),
         Step(

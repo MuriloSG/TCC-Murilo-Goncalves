@@ -42,7 +42,7 @@
 | `templates/<app>/` | Templates; os que abrem em modal têm a versão `_modal.html` |
 | `tests/test_*.py` | Testes do app |
 | `management/commands/` | Comandos de gerenciamento |
-| `migrations/` | A `0001_initial` consolidada antes do multi-campus e, depois dela, as do campus em três passos por app: coluna `tenant` nula (`_tenant_add`), preenchida com Salinas e então obrigatória (`_tenant_required`) |
+| `migrations/` | A `0001_initial`, consolidada antes da primeira implantação, já com o campus (`tenant`) nos models. A `tenancy` cria o Campus Salinas na `0001_initial` e as FKs compostas por campus na `0002_composite_foreign_keys`, que depende das `0001_initial` dos outros apps |
 
 ## Módulos que não seguem o nome padrão
 

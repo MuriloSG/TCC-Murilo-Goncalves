@@ -21,7 +21,7 @@ class TestRunner(DiscoverRunner):
     """Deixa os loggers em WARNING após a descoberta, que reconfigura o log, salvo com `DJANGO_LOG_LEVEL`.
 
     As requisições de teste, do `Client` e do `RequestFactory`, saem por padrão do host do Campus Salinas,
-    criado pela migration `tenancy.0002_salinas`, porque o `TenantMiddleware` responde 404 a host sem
+    criado pela migration `tenancy.0001_initial`, porque o `TenantMiddleware` responde 404 a host sem
     campus. Um teste escolhe outro host com `HTTP_HOST` ou `headers={'host': ...}`.
 
     A suíte roda dentro do Campus Salinas, como cada requisição roda dentro do campus do host: os testes

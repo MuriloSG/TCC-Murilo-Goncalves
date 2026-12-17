@@ -8,10 +8,10 @@ Objetivo: transformar a base atual (só Salinas, sem coluna de campus) na base m
 
 Consequências:
 
-- as migrations continuam **aditivas** (seções 1 a 4), porque as bases de desenvolvimento já existentes precisam migrar sem serem recriadas. Reescrever as migrations iniciais foi descartado por isso;
+- as migrations foram **aditivas** (seções 1 a 4) enquanto as bases de desenvolvimento precisavam migrar sem serem recriadas. Antes da primeira implantação, elas foram consolidadas numa `0001_initial` por app, já com o campus, e as bases de desenvolvimento foram recriadas. As seções 1 a 4 ficam como registro de como a migração foi feita;
 - a janela, o backup externo e o rollback (seções 5, 7 e 9) ficam **opcionais** e servem de roteiro para o primeiro ambiente com dados reais, se ele surgir antes desta mudança;
 - a verificação de integridade (seção 8) continua obrigatória: o mesmo script valida as bases de desenvolvimento e, depois, cada campus novo;
-- a primeira implantação na Railway (F12) já nasce multi-tenant, com Salinas criado pela migration `tenancy.0002_salinas`.
+- a primeira implantação na Railway (F12) já nasce multi-tenant, com Salinas criado pela migration `tenancy.0001_initial`.
 
 ## 1. Princípios
 

@@ -7,7 +7,8 @@ from tenancy.hosts import tenant_url
 
 
 def campus(request):
-    """`campus` é o campus do host, ou `None` fora de campus; `campus_choices`, os outros campi da conta.
+    """`campus` é o campus do host, ou `None` fora de campus; `campus_logo_url`, o logotipo próprio dele, se
+    houver; `campus_choices`, os outros campi da conta.
 
     Cada escolha leva à confirmação da troca no endereço do outro campus, calculada só quando o template a lê.
     """
@@ -23,4 +24,7 @@ def campus(request):
             for other in user.member_tenants() if other.pk != tenant.pk
         ]
 
-    return {'campus': tenant, 'campus_choices': SimpleLazyObject(choices)}
+    logo_url = None
+    if tenant is not None and tenant.logo_version:
+        logo_url = reverse('tenant_logo', args=[tenant.logo_version])
+    return {'campus': tenant, 'campus_logo_url': logo_url, 'campus_choices': SimpleLazyObject(choices)}

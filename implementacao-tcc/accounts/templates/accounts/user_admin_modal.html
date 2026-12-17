@@ -1,0 +1,8 @@
+{% extends "ui/components/confirm_modal.html" %}
+{% load ui %}
+
+{% block title %}{% if grant %}Tornar {{ target.name }} administrador do campus?{% else %}Retirar a administração do campus de {{ target.name }}?{% endif %}{% endblock %}
+
+{% block consequence %}{% if grant %}O usuário {{ target.email }} passa a ter todas as permissões neste campus, inclusive perfis e configurações. Os outros campi não mudam.{% else %}O usuário {{ target.email }} volta a ter só as permissões do perfil dele neste campus.{% endif %}{% endblock %}
+
+{% block submit %}{% if grant %}<button class="btn-primary" type="submit">{% icon "shield-plus" %}Tornar administrador</button>{% else %}<button class="btn-danger" type="submit">{% icon "shield-alert" %}Retirar administração</button>{% endif %}{% endblock %}

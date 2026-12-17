@@ -14,6 +14,16 @@ urlpatterns = [
     path('usuarios/<int:pk>/perfil/', login_required(views.UserRoleView.as_view()), name='user_change_role'),
     path('usuarios/<int:pk>/desativar/', login_required(views.UserDeactivateView.as_view()), name='user_deactivate'),
     path('usuarios/<int:pk>/reativar/', login_required(views.UserReactivateView.as_view()), name='user_reactivate'),
+    path(
+        'usuarios/<int:pk>/administrador/conceder/',
+        login_required(views.UserTenantAdminView.as_view()),
+        name='user_grant_tenant_admin',
+    ),
+    path(
+        'usuarios/<int:pk>/administrador/retirar/',
+        login_required(views.UserRevokeTenantAdminView.as_view()),
+        name='user_revoke_tenant_admin',
+    ),
     path('usuarios/importacoes/', login_required(views.UserImportListView.as_view()), name='user_import_list'),
     path('usuarios/importacoes/nova/', login_required(views.UserImportUploadView.as_view()), name='user_import_upload'),
     path(

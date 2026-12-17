@@ -1,8 +1,10 @@
 """Campus atendido pela plataforma e a base dos models que pertencem a um campus."""
 
+import time
+
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 
 from tenancy.context import current_tenant
@@ -38,7 +40,8 @@ class Tenant(models.Model):
     """Campus atendido pela plataforma; o slug é o rótulo do subdomínio.
 
     O endereço completo não é gravado: ele sai do slug e do domínio base da instalação, o que permite usar
-    a mesma base em desenvolvimento, homologação e produção.
+    a mesma base em desenvolvimento, homologação e produção. O logotipo fica no banco, em PNG já validado,
+    e a versão muda a cada troca para que o endereço dele mude junto e o navegador não use a cópia antiga.
     """
 
     name = models.CharField('nome', max_length=150)
@@ -51,6 +54,12 @@ class Tenant(models.Model):
         error_messages={'unique': 'Já existe um campus com este endereço.'},
     )
     is_active = models.BooleanField('ativo', default=True)
+    sender_name = models.CharField(
+        'nome do remetente', max_length=100, blank=True,
+        help_text='Nome que aparece como remetente dos e-mails do campus. Vazio, vale o remetente da plataforma.',
+    )
+    logo = models.BinaryField('logotipo', null=True, blank=True, editable=False)
+    logo_version = models.PositiveIntegerField('versão do logotipo', default=0, editable=False)
     created_at = models.DateTimeField('criado em', auto_now_add=True)
     deactivated_at = models.DateTimeField('desativado em', null=True, blank=True)
 
@@ -84,6 +93,36 @@ class Tenant(models.Model):
     def delete(self, *args, **kwargs):
         forget_tenant(self.slug, getattr(self, '_stored_slug', None))
         return super().delete(*args, **kwargs)
+
+    def update_identity(self, *, name, short_name, sender_name, logo=None, remove_logo=False):
+        """Grava o nome, a sigla, o remetente e o logotipo do campus, com auditoria.
+
+        O endereço e a situação ficam com a plataforma. A versão do logotipo nunca se repete, para que um
+        logotipo novo não seja confundido com o antigo guardado pelo navegador; sem logotipo, ela é 0.
+        A auditoria é importada aqui porque ela depende dos campi.
+        """
+        from audit import catalog
+        from audit.models import AuditLog
+
+        previous = {'nome': self.name, 'sigla': self.short_name, 'remetente': self.sender_name}
+        self.name, self.short_name, self.sender_name = name.strip(), short_name.strip(), sender_name.strip()
+        fields = ['name', 'short_name', 'sender_name']
+        logo_change = None
+        if logo is not None:
+            self.logo, self.logo_version, logo_change = logo, max(int(time.time()), self.logo_version + 1), 'enviado'
+        elif remove_logo and self.logo_version:
+            self.logo, self.logo_version, logo_change = None, 0, 'removido'
+        if logo_change:
+            fields += ['logo', 'logo_version']
+        self.full_clean(exclude=['slug'], validate_unique=False, validate_constraints=False)
+        current = {'nome': self.name, 'sigla': self.short_name, 'remetente': self.sender_name}
+        with transaction.atomic():
+            self.save(update_fields=fields)
+            AuditLog.objects.record(
+                catalog.UPDATE, catalog.TENANT, resource_id=self.pk,
+                old_values=previous, new_values=current,
+                metadata={'logotipo': logo_change} if logo_change else None,
+            )
 
 
 class TenantAwareModel(models.Model):

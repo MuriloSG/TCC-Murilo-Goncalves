@@ -4,7 +4,7 @@ import base64
 import hashlib
 from datetime import timedelta
 from dataclasses import dataclass, fields
-from email.utils import parseaddr
+from email.utils import formataddr, parseaddr
 
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
@@ -15,7 +15,7 @@ from django.db import models, transaction
 
 from audit import catalog
 from audit.models import AuditLog
-from tenancy.context import require_tenant
+from tenancy.context import current_tenant, require_tenant
 
 UNREADABLE_PASSWORD_MESSAGE = 'A senha gravada não pode ser lida com a chave atual. Informe a senha de novo.'
 
@@ -114,8 +114,11 @@ class SmtpSettings:
         )
 
     def prepare(self, message, connection):
-        """Põe na mensagem o remetente da configuração e a conexão do lote."""
+        """Põe na mensagem o remetente e a conexão do lote; o campus do envio pode trocar o nome do remetente."""
         message.from_email = self.from_email
+        tenant = current_tenant()
+        if tenant is not None and tenant.sender_name:
+            message.from_email = formataddr((tenant.sender_name, parseaddr(self.from_email)[1]))
         message.connection = connection
         return message
 

@@ -5,7 +5,11 @@
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
   <div class="auth">
     <header class="auth-panel">
-      <img class="auth-logo" src="{% static 'ui/img/logo-horizontal-negativo.png' %}" alt="Instituto Federal Norte de Minas Gerais{% if campus %}, Campus {{ campus.short_name }}{% endif %}" width="813" height="225">
+      {% if campus_logo_url %}
+        <img class="auth-logo" src="{{ campus_logo_url }}" alt="{{ campus.name }}">
+      {% else %}
+        <img class="auth-logo" src="{% static 'ui/img/logo-horizontal-negativo.png' %}" alt="Instituto Federal Norte de Minas Gerais{% if campus %}, Campus {{ campus.short_name }}{% endif %}" width="813" height="225">
+      {% endif %}
       <div>
         <p class="auth-title">IFAgenda</p>
         <p class="auth-lead">Agendamento de espaços: consulta de disponibilidade e agendamento de laboratórios e salas {% if campus %}do {{ campus.name }}{% else %}dos campi do IFNMG{% endif %}.</p>

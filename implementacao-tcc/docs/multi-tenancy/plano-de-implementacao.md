@@ -158,6 +158,15 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F7. Administração do campus
 
+- **Situação:** **concluída em 16/12/2026.** As telas de usuários já agiam sobre os vínculos desde a F4, e o nome do campus nos textos veio do context processor da F5. Na F7:
+  - promover e rebaixar o administrador do campus pela tela de usuários (`/usuarios/<id>/administrador/conceder/` e `/retirar/`), com confirmação, só pelo administrador do campus e com a continuidade administrativa; o texto da desativação passou a falar do acesso ao campus;
+  - `/admin/` reúne os atalhos dos grupos "Administração" e "Configurações" do menu liberados à conta, sem regra própria; sem nenhum, 403;
+  - `/admin/campus/` (item "Campus" em Configurações, `CONFIGURACAO.EDITAR`, reservada ao administrador do campus) edita o nome, a sigla, o nome do remetente e o logotipo do campus do endereço, com auditoria no módulo novo `CAMPUS`; o endereço e a situação continuam com a plataforma;
+  - o logotipo fica no banco (`Tenant.logo`), e não em armazenamento de arquivos: só PNG de até 512 KB e 2000 × 1000 pixels, validado pelo cabeçalho do arquivo, sem `Pillow`; é servido em `/campus/logotipo/<versão>.png` com cache de um ano, e a versão muda a cada troca. Assim a instalação não precisa de `MEDIA` nem de volume na Railway. SVG ficou de fora;
+  - o nome do remetente do campus substitui o nome do remetente da plataforma nos e-mails do campus, com o mesmo endereço;
+  - a cor de destaque não foi implementada: a identidade visual do IFNMG é a mesma em todos os campi;
+  - as regras de texto reconhecem "Campus <Nome>" por expressão regular; "Salinas" continua na lista por ser o campus inicial;
+  - pendente para a F8: a tela do servidor SMTP ainda aparece ao administrador do campus (`CONFIGURACAO.EDITAR`), embora a configuração seja da plataforma; ela passa ao painel da plataforma.
 - **Objetivo:** administrador do campus gerencia vínculos e identidade.
 - **Alterações:** telas de usuários adaptadas a vínculos; promover/rebaixar administrador; `/admin/` (índice); `/admin/campus/` (identidade visual); logotipo (storage + `Pillow`); textos de Salinas trocados pelo context processor; regras de texto (`ui/text_rules.py`).
 - **Apps:** `accounts`, `tenancy`, `ui`, `system_settings`.

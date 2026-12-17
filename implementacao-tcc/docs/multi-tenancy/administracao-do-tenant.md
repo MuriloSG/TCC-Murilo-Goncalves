@@ -64,6 +64,10 @@ Sem mudança funcional, porque o filtro global faz a parte de isolamento:
 - painel (`panel`), mapa de calor e relatório de solicitações (`reports`);
 - auditoria (`audit`), mostrando só os registros do campus.
 
+### 4.5 Implementação (F7)
+
+Implementado em 16/12/2026: `/admin/` como índice, `/admin/campus/` com nome, sigla, nome do remetente e logotipo (PNG guardado no banco), e a promoção do administrador pela tela de usuários. A cor de destaque ficou de fora, e a tela do SMTP só sai do campus na F8. Detalhes no [plano](plano-de-implementacao.md#f7-administração-do-campus).
+
 ## 5. O que o administrador do campus não faz
 
 - Ver ou alterar outro campus (o host define o campus; não há seletor de escopo).

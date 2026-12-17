@@ -2,7 +2,7 @@
 from allauth.account import views as allauth_views
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
@@ -319,6 +319,34 @@ class UserReactivateView(UserStatusView):
     def perform(self):
         self.target.reactivate(executor=self.request.user)
         messages.success(self.request, f'Usuário {self.target.email} reativado.')
+
+
+class UserTenantAdminView(UserStatusView):
+    """Torna a conta administradora do campus, ou retira a administração, só pelo administrador do campus."""
+
+    permission_required = permissions.USER_CHANGE_ROLE
+    template_name = 'accounts/user_admin_confirm.html'
+    modal_template_name = 'accounts/user_admin_modal.html'
+    grant = True
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_tenant_admin:
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(grant=self.grant, **kwargs)
+
+    def perform(self):
+        self.target.set_tenant_admin(self.grant, executor=self.request.user)
+        if self.grant:
+            messages.success(self.request, f'{self.target.email} agora é administrador do campus.')
+        else:
+            messages.success(self.request, f'{self.target.email} deixou de ser administrador do campus.')
+
+
+class UserRevokeTenantAdminView(UserTenantAdminView):
+    grant = False
 
 
 class RoleListView(ListView):

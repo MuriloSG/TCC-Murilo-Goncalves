@@ -46,11 +46,13 @@ class ActiveTenantMiddleware:
     na primeira requisição sem campus ativo, o campus do host passa a ser o ativo. Em outro campus, a
     requisição não chega à view: vai para a confirmação da troca, e só o POST dela muda o campus ativo. Assim,
     a aba ou o aparelho que ficou no campus anterior pede a troca na próxima ação, em vez de operar os dois.
-    As rotas de `OPEN_ROUTES` passam sem as duas conferências: a saída e o calendário público. A confirmação
+    As rotas de `OPEN_ROUTES` passam sem as duas conferências: a saída, o calendário público e o logotipo. A confirmação
     da troca exige o vínculo, mas não a troca.
     """
 
-    OPEN_ROUTES = frozenset({'account_logout', 'public_calendar', 'public_original_timetable', 'public_calendar_ics'})
+    OPEN_ROUTES = frozenset({
+        'account_logout', 'public_calendar', 'public_original_timetable', 'public_calendar_ics', 'tenant_logo',
+    })
 
     def __init__(self, get_response):
         self.get_response = get_response

@@ -34,9 +34,14 @@
           {% else %}
             {% row_action "user_reactivate" item.pk "Reativar usuário" "user-check" when=perms.USUARIO.ALTERAR_SITUACAO as change_status %}
           {% endif %}
+          {% if item.membership_admin %}
+            {% row_action "user_revoke_tenant_admin" item.pk "Retirar administração do campus" "shield-alert" when=user.is_tenant_admin danger=True as change_admin %}
+          {% else %}
+            {% row_action "user_grant_tenant_admin" item.pk "Tornar administrador do campus" "shield-plus" when=user.is_tenant_admin as change_admin %}
+          {% endif %}
           {% action_list edit as visible %}
-          {% action_list change_role change_status as more %}
-          {% action_list edit change_role change_status as compact %}
+          {% action_list change_role change_status change_admin as more %}
+          {% action_list edit change_role change_status change_admin as compact %}
           {% include "ui/components/row_actions.html" %}
         </td>
       </tr>

@@ -68,9 +68,12 @@ MENU = (
     )),
     MenuGroup('Configurações', 'wrench', (
         MenuItem('Gerais', 'list-checks', 'settings_general', (('CONFIGURACAO.EDITAR', 'settings_general'),)),
+        MenuItem('Campus', 'school', 'tenant_identity', (('CONFIGURACAO.EDITAR', 'tenant_identity'),)),
         MenuItem('E-mail', 'mail', 'settings_email', (('CONFIGURACAO.EDITAR', 'settings_email'),)),
     )),
 )
+
+ADMIN_GROUPS = ('Administração', 'Configurações')
 
 
 def menu_for(user):
@@ -81,6 +84,14 @@ def menu_for(user):
         if url:
             entries.append((item, url))
     return entries
+
+
+def admin_entries_for(user):
+    """Itens dos grupos de administração e de configurações liberados ao usuário, como pares (item, url)."""
+    return [
+        entry for group in MENU if isinstance(group, MenuGroup) and group.label in ADMIN_GROUPS
+        for entry in group.entries_for(user)
+    ]
 
 
 def first_url_for(user):

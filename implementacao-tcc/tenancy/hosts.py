@@ -7,7 +7,7 @@ from django.core.cache import cache
 from django.db import transaction
 
 CACHE_TIMEOUT = 60
-CACHED_FIELDS = ('id', 'name', 'short_name', 'slug', 'is_active')
+CACHED_FIELDS = ('id', 'name', 'short_name', 'slug', 'is_active', 'sender_name', 'logo_version')
 
 
 def cache_key(slug):

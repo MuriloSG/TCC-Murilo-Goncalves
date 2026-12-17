@@ -1,0 +1,52 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Informações do campus{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span>Configurações</span></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">Campus</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Informações do campus</h1>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <form class="settings-stack" method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include "ui/forms/form_errors.html" %}
+    <section class="card" aria-labelledby="identificacao">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="identificacao">Identificação</h2>
+        </div>
+      </div>
+      <div class="card-body form-fields">
+        {% include "ui/forms/field.html" with field=form.name %}
+        {% include "ui/forms/field.html" with field=form.short_name %}
+        {% include "ui/forms/field.html" with field=form.sender_name %}
+      </div>
+    </section>
+    <section class="card" aria-labelledby="logotipo">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="logotipo">Logotipo</h2>
+        </div>
+      </div>
+      <div class="card-body form-fields">
+        <p class="note">O logotipo aparece no login sobre o fundo verde do IFNMG.{% if not campus.logo_version %} Sem logotipo próprio, aparece o logotipo padrão.{% endif %}</p>
+        {% include "ui/forms/field.html" with field=form.logo %}
+        {% if form.remove_logo %}{% include "ui/forms/field.html" with field=form.remove_logo %}{% endif %}
+      </div>
+    </section>
+    <div>
+      <button class="btn-primary" type="submit">{% icon "check" %}Salvar informações</button>
+    </div>
+  </form>
+{% endblock %}

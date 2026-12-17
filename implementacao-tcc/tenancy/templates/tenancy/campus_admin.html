@@ -1,0 +1,34 @@
+{% extends "ui/layouts/app.html" %}
+{% load ui %}
+
+{% block title %}Administração do campus{% endblock %}
+
+{% block crumbs %}
+  <li><a href="{% url 'home' %}">Início</a></li>
+  <li>{% icon "chevron-right" "size-4" %}<span aria-current="page">Administração do campus</span></li>
+{% endblock %}
+
+{% block page_head %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Administração do {{ campus.name }}</h1>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="atalhos">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="atalhos">Telas de gestão</h2>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-fields">
+        {% for item, url in entries %}
+          <a class="btn-secondary" href="{{ url }}">{% icon item.icon %}{{ item.label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

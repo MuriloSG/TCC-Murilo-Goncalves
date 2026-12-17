@@ -76,6 +76,7 @@ COURSE = 'CURSO'
 SUBJECT = 'DISCIPLINA'
 CLASS_GROUP = 'TURMA'
 SETTINGS = 'CONFIGURACAO'
+TENANT = 'CAMPUS'
 
 RESOURCE_LABELS = {
     AUTHENTICATION: 'Autenticação',
@@ -96,6 +97,7 @@ RESOURCE_LABELS = {
     SUBJECT: 'Disciplinas',
     CLASS_GROUP: 'Turmas',
     SETTINGS: 'Configurações',
+    TENANT: 'Campus',
 }
 
 INTERFACE = 'INTERFACE'

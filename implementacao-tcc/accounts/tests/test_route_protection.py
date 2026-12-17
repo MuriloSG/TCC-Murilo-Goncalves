@@ -21,6 +21,8 @@ PROTECTED_ROUTES = {
     'user_change_role': permissions.USER_CHANGE_ROLE,
     'user_deactivate': permissions.USER_CHANGE_STATUS,
     'user_reactivate': permissions.USER_CHANGE_STATUS,
+    'user_grant_tenant_admin': permissions.USER_CHANGE_ROLE,
+    'user_revoke_tenant_admin': permissions.USER_CHANGE_ROLE,
     'user_import_list': permissions.USER_IMPORT,
     'user_import_upload': permissions.USER_IMPORT,
     'user_import_template': permissions.USER_IMPORT,
@@ -118,12 +120,15 @@ PROTECTED_ROUTES = {
     'settings_email_clear': permissions.SETTINGS_EDIT,
     'help_center': None,
     'tenant_switch': None,
+    'campus_admin': None,
+    'tenant_identity': permissions.SETTINGS_EDIT,
 }
 
 PUBLIC_ROUTES = {
     'public_calendar',
     'public_original_timetable',
     'public_calendar_ics',
+    'tenant_logo',
     'account_login',
     'account_logout',
     'account_reset_password',
@@ -132,7 +137,7 @@ PUBLIC_ROUTES = {
     'account_reset_password_from_key_done',
 }
 
-URL_KWARGS = {'pk': 1, 'key': 'choque', 'day': 'segunda', 'slot': 1, 'uidb36': '1'}
+URL_KWARGS = {'pk': 1, 'key': 'choque', 'day': 'segunda', 'slot': 1, 'uidb36': '1', 'version': 1}
 
 GRANTABLE_PERMISSIONS = permissions.ALL_PERMISSIONS - permissions.SUPERADMIN_RESERVED_PERMISSIONS
 

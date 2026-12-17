@@ -81,10 +81,12 @@ GLOSSARY = [
 PROPER_NOUNS = (
     'Norte de Minas Gerais',
     'Instituto Federal',
-    'Campus Salinas',
     'Salinas',
     'IFNMG',
 )
+
+CAMPUS_NAME = re.compile(r'\bCampus(?: [A-ZÀ-Ý][\wÀ-ÿ-]*)+')
+"""Nome de qualquer campus, como "Campus Januária", reconhecido pela forma e não por uma lista."""
 
 CAPITALIZED_ELEMENTS = frozenset({
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'title', 'button', 'a', 'th', 'label', 'legend', 'dt',
@@ -124,6 +126,7 @@ def is_emoji(char):
 
 def capitalization_violations(text):
     """Palavras com inicial maiúscula fora do início da frase, exceto nomes próprios e siglas."""
+    text = CAMPUS_NAME.sub(VARIABLE_MARKER, text)
     for noun in PROPER_NOUNS:
         text = text.replace(noun, VARIABLE_MARKER)
     violations = []

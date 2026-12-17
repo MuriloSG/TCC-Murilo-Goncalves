@@ -87,6 +87,7 @@ Nos testes, o runner (`config/test_runner.py`) deixa esses loggers em WARNING, s
 |---|---|---|
 | Servidor SMTP | `SystemSetting` (`kind = SMTP`) | Interface, `CONFIGURACAO.EDITAR`. Ver [e-mails](../funcionalidades/emails.md#servidor-smtp) |
 | Perfis e permissões | `Role`, `RolePermission`, por campus | Administrador do campus, pela interface |
+| Informações do campus | `Tenant` (nome, sigla, nome do remetente e logotipo em PNG) | Administrador do campus, em Configurações > Campus (`/admin/campus/`); endereço e situação só pela plataforma |
 | Vínculo com o campus | `Membership` (perfil, administração e situação da conta no campus) | Telas de usuários do campus; administração do campus pelo comando `set_campus_admin` |
 | Superadmin | `User.is_superadmin`, administrador da plataforma, sem acesso implícito aos campi | Comandos `create_superadmin` (também administrador do campus de `--campus`, padrão `salinas`) e `set_superadmin` |
 

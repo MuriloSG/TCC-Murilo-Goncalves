@@ -11,11 +11,14 @@ Convenção geral: as regras ficam nas operações dos models e managers, que la
 | O login é pelo e-mail. O e-mail é único sem diferenciar a caixa e é gravado em minúsculas | `User`, `UserManager.normalize_email`, `user_email_unique_ci` |
 | Usuário cadastrado pela tela ou por importação precisa de e-mail `@ifnmg.edu.br`. A edição e o `create_superadmin` não exigem o domínio | `validate_institutional_email`, `UserCreateForm.clean_email`, `UserImport.create` |
 | O usuário nasce sem senha utilizável e recebe o link para defini-la, a não ser que quem cadastra pela tela informe uma senha provisória; nesse caso ele já entra com ela e nenhum link é enviado | `UserManager.register` |
-| Cada usuário tem no máximo um perfil. O cadastro pela tela e pela importação exige um; o superadmin criado por comando fica sem perfil | `UserRole`, restrição `user_role_one_per_user`, `UserManager.register`, `UserManager.create_superadmin` |
+| A conta é uma só na plataforma e tem no máximo um vínculo com cada campus, com um perfil do campus ou como administrador do campus (o vínculo precisa de um dos dois). O cadastro pela tela e pela importação exige o perfil; o superadmin criado por comando fica sem vínculo | `Membership`, restrições `membership_user_tenant_unique` e `membership_role_or_admin`, `UserManager.register`, `UserManager.create_superadmin` |
+| Cadastrar no campus um e-mail que já tem conta em outro campus cria só o vínculo com este campus, sem outra conta | `UserManager.register`, `UserManager.associate` |
+| A conta trabalha em um campus por vez, o campus ativo; mudar de campus exige confirmar a troca, que fica na auditoria | `User.activate_tenant`, `ActiveTenantMiddleware`, `TenantSwitchView` |
 | O nome de usuário (`username`) é opcional, gravado como informado (espaços internos reduzidos) e único sem diferenciar a caixa. Não é credencial | `User.clean`, `normalize_username`, `user_username_unique_ci` |
-| Usuário inativo não entra (resposta igual à de senha errada), não redefine senha por link antigo e não tem permissão nenhuma | `AccountAdapter.authenticate`, `PasswordResetTokenGenerator`, `User.has_perm` |
-| Só um superadmin ativo altera o e-mail de um superadmin | `User.update_details`, `SuperadminOnlyOperation` |
-| **Continuidade administrativa:** nenhuma operação pode deixar o sistema sem usuário ativo que seja superadmin ou cujo perfil conceda todas as permissões `USUARIO.VISUALIZAR`, `CRIAR`, `EDITAR`, `ALTERAR_PERFIL` e `ALTERAR_SITUACAO`. Vale para desativar, trocar perfil, retirar superadmin e retirar permissões de perfil | `administrative_continuity`, `ensure_administrative_continuity`, `Role.set_permissions` |
+| Desativar o usuário no campus desativa só o vínculo com o campus: a conta continua entrando nos outros. Desativar a conta inteira é só pelo painel da plataforma, encerra as sessões em todos os campi e não vale para a própria conta | `User.deactivate`, `User.set_account_active` |
+| Conta inativa não entra (resposta igual à de senha errada), não redefine senha por link antigo e não tem permissão nenhuma | `AccountAdapter.authenticate`, `PasswordResetTokenGenerator`, `User.has_perm` |
+| Só um superadmin ativo altera o e-mail de um superadmin. Nome, e-mail e nome de usuário de uma conta com vínculo em mais de um campus só mudam pela própria conta ou pelo superadmin | `User.update_details`, `SuperadminOnlyOperation`, `UserUpdateForm` |
+| **Continuidade administrativa:** nenhuma operação pode deixar um campus sem vínculo ativo de conta ativa que seja administrador do campus ou cujo perfil conceda todas as permissões `USUARIO.VISUALIZAR`, `CRIAR`, `EDITAR`, `ALTERAR_PERFIL` e `ALTERAR_SITUACAO`. Vale para desativar o vínculo ou a conta, trocar perfil, retirar a administração do campus e retirar permissões de perfil | `administrative_continuity`, `ensure_administrative_continuity`, `Role.set_permissions` |
 | Na importação de usuários, a continuidade é conferida uma vez, no fim, e não entre linhas | `deferred_administrative_continuity`, `UserImport.check_file` |
 | A troca de perfil notifica o usuário, mesmo inativo | `User.change_role` |
 | Não há exclusão de usuário pela interface | |
@@ -32,10 +35,11 @@ Convenção geral: as regras ficam nas operações dos models e managers, que la
 | Regra | Onde |
 |---|---|
 | Código em maiúsculas sem acento, palavras separadas por `_` (`^[A-Z]+(_[A-Z]+)*$`), único e imutável. Nome único sem diferenciar a caixa | `Role`, `role_code_format`, `role_name_unique_ci` |
-| Nenhum perfil é especial: os da carga inicial (`ADMINISTRADOR`, `DOCENTE`) são editados e excluídos como qualquer outro | `Role.delete_role` |
+| Perfis são de cada campus: o código e o nome são únicos dentro do campus, e cada campus nasce com os perfis iniciais | `role_code_unique_per_tenant`, `role_name_unique_ci`, `accounts/initial_roles.py` |
+| Nenhum perfil é especial: os iniciais (`ADMINISTRADOR`, `DOCENTE`) são editados e excluídos como qualquer outro | `Role.delete_role` |
 | Perfil com usuários vinculados não pode ser excluído | `RoleInUse` |
-| As permissões `PERFIL.*` e `CONFIGURACAO.EDITAR` são reservadas ao superadmin: não podem ser concedidas a perfil e, se estiverem num perfil, não valem | `SUPERADMIN_RESERVED_PERMISSIONS`, `grantable_permissions`, `User.effective_permissions` |
-| Perfil novo nasce sem permissões até que o superadmin as escolha | `RoleManager.create_role` |
+| As permissões `PERFIL.*` e `CONFIGURACAO.EDITAR` são reservadas ao administrador do campus: não podem ser concedidas a perfil e, se estiverem num perfil, não valem. `PLATAFORMA.ADMINISTRAR` também não é concedida a perfil | `SUPERADMIN_RESERVED_PERMISSIONS`, `grantable_permissions`, `User.effective_permissions` |
+| Perfil novo nasce sem permissões até que o administrador do campus as escolha | `RoleManager.create_role` |
 
 ## Importações (todas)
 
@@ -119,7 +123,7 @@ Regras do ciclo de vida em [motor de importação](../arquitetura/motor-de-impor
 | Curso com alguma turma com oferta ou aula não tem nome nem etapa alterados; curso com turmas não é excluído | `Course.update_details`, `Course.delete_course`, `CourseInUse` |
 | O curso da turma não muda | `ClassGroup.update_details` |
 | Disciplina ou turma com oferta ou aula não pode ser renomeada nem excluída | `AcademicRecordInUse` |
-| O escopo visível é o do docente correspondente ao usuário. Quem tem `DISCIPLINA.ACESSAR_TODAS` ou `TURMA.ACESSAR_TODAS`, e o superadmin, vê todos os registros daquele tipo. Sem a permissão de alcance e sem docente correspondente, o escopo é vazio, qualquer que seja o perfil | `teacher_scope`, `SubjectQuerySet.visible_to`, `ClassGroupQuerySet.visible_to`; testes em `schedule/tests/test_academic_views.py` |
+| O escopo visível é o do docente correspondente ao usuário. Quem tem `DISCIPLINA.ACESSAR_TODAS` ou `TURMA.ACESSAR_TODAS`, e o administrador do campus, vê todos os registros daquele tipo. Sem a permissão de alcance e sem docente correspondente, o escopo é vazio, qualquer que seja o perfil | `teacher_scope`, `SubjectQuerySet.visible_to`, `ClassGroupQuerySet.visible_to`; testes em `schedule/tests/test_academic_views.py` |
 | A oferta e os vínculos nunca são excluídos automaticamente. Vínculo atual é o do docente presente numa alocação atual (sem `valid_until`) da oferta | `ClassOffering`, `sync_offerings` |
 
 ## Agenda

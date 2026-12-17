@@ -1,8 +1,8 @@
 # IFAgenda multi-tenant: arquitetura e plano
 
-Especificação para transformar o IFAgenda, hoje feito para o IFNMG – Campus Salinas, numa plataforma que atende vários campi com **uma aplicação Django, um banco PostgreSQL e isolamento lógico por campus**. Os documentos são de investigação e planejamento: nada aqui está implementado.
+Especificação para transformar o IFAgenda, hoje feito para o IFNMG – Campus Salinas, numa plataforma que atende vários campi com **uma aplicação Django, um banco PostgreSQL e isolamento lógico por campus**. Os documentos nasceram como investigação e planejamento, feitos em 16/12/2026 sobre a branch `create-tenants` (commit `c469aa1`); nos trechos desse levantamento, "encontrado no código" vem com `arquivo:linha`, e o restante era proposta.
 
-Levantamento feito em 16/12/2026 sobre a branch `create-tenants` (commit `c469aa1`). Nos documentos, "encontrado no código" vem com `arquivo:linha`, e o restante é proposta.
+**Situação em 17/12/2026:** implementado e homologado no ensaio local (fases F1 a F11), com a documentação do projeto atualizada (F13). Falta a implantação na Railway (F10 e F12), que depende do domínio. A situação de cada fase e os desvios do plano estão no [plano de implementação](plano-de-implementacao.md); o comportamento atual também está descrito na [documentação do projeto](../README.md).
 
 ## Resumo da arquitetura
 

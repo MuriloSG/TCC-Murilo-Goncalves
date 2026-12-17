@@ -1,6 +1,6 @@
 # Visão geral do sistema
 
-O IFAgenda controla a ocupação dos espaços físicos do IFNMG – Campus Salinas. Foi desenvolvido como TCC do Bacharelado em Sistemas de Informação. O escopo e os requisitos vêm do texto do TCC em `sources/TCC_REVISADO (1).pdf`; os princípios derivados dele estão em [Princípios do TCC](#princípios-do-tcc).
+O IFAgenda controla a ocupação dos espaços físicos dos campi do IFNMG, começando pelo Campus Salinas. Foi desenvolvido como TCC do Bacharelado em Sistemas de Informação. Uma instalação atende vários campi: cada um tem o seu endereço (`salinas.<domínio>`), os seus dados, perfis e configurações, e nenhum vê os dados de outro ([multi-campus](../multi-tenancy/README.md)). O escopo e os requisitos vêm do texto do TCC em `sources/TCC_REVISADO (1).pdf`; os princípios derivados dele estão em [Princípios do TCC](#princípios-do-tcc).
 
 A ocupação tem duas origens:
 
@@ -13,11 +13,12 @@ As duas aparecem juntas na Grade autenticada e no calendário público, que não
 
 | Quem | Como é definido | O que faz |
 |---|---|---|
-| Visitante | sem login | Consulta o calendário público (`/`) e o horário original (`/horario-original/`) |
-| Usuário autenticado | perfil com permissões | Faz o que as permissões do perfil liberam. Solicitar agendamento depende só de `AGENDA.SOLICITAR`. Cancelar ocorrências das próprias aulas depende de ser o docente da aula |
-| Superadmin | atributo `User.is_superadmin` | Tem todas as permissões, inclusive as reservadas `PERFIL.*`, sem precisar de perfil. É controlado só por comando de gerenciamento |
+| Visitante | sem login | Consulta o calendário público (`/`) e o horário original (`/horario-original/`) do campus do endereço |
+| Usuário autenticado | vínculo com o campus, com um perfil | Faz no campus o que as permissões do perfil liberam. Solicitar agendamento depende só de `AGENDA.SOLICITAR`. Cancelar ocorrências das próprias aulas depende de ser o docente da aula. Com vínculo em mais de um campus, troca de campus pelo menu, sem novo login |
+| Administrador do campus | marca do vínculo com o campus | Tem todas as permissões do campus, inclusive as reservadas `PERFIL.*` e `CONFIGURACAO.EDITAR`, sem precisar de perfil |
+| Administrador da plataforma | atributo `User.is_superadmin`, controlado só por comando | Usa o painel da plataforma (`admin.<domínio>`): campi, administradores dos campi, contas, auditoria da plataforma e servidor de e-mail. Nos campi, só tem o acesso dos vínculos que tiver |
 
-Os perfis são cadastrados pelo superadmin na tela de perfis. A carga inicial cria `ADMINISTRADOR` e `DOCENTE` como exemplo, mas eles são perfis comuns: o código não dá a nenhum perfil acesso pelo nome.
+Os perfis são de cada campus e cadastrados pelo administrador do campus na tela de perfis. Cada campus nasce com `ADMINISTRADOR` e `DOCENTE`, mas eles são perfis comuns: o código não dá a nenhum perfil acesso pelo nome.
 
 O detalhamento está em [permissões](../regras/permissoes.md).
 
@@ -34,7 +35,9 @@ O detalhamento está em [permissões](../regras/permissoes.md).
 | Painel e relatórios | `/painel/`, `/relatorios/...` | [painel-e-relatorios.md](../funcionalidades/painel-e-relatorios.md) |
 | Notificações | sino no cabeçalho, `/notificacoes/` | [notificacoes.md](../funcionalidades/notificacoes.md) |
 | Auditoria | `/auditoria/` | [auditoria.md](../funcionalidades/auditoria.md) |
-| E-mails e servidor SMTP | `/configuracoes/email/` | [emails.md](../funcionalidades/emails.md) |
+| E-mails e servidor SMTP | `admin.<domínio>/configuracoes/email/` | [emails.md](../funcionalidades/emails.md) |
+| Administração e identidade do campus | `/admin/`, `/admin/campus/` | [administração do campus](../multi-tenancy/administracao-do-tenant.md) |
+| Painel da plataforma | `admin.<domínio>/` | [administração global](../multi-tenancy/administracao-global.md) |
 | Central de ajuda | `/ajuda/` | [central-de-ajuda.md](../funcionalidades/central-de-ajuda.md) |
 
 Depois do login, `/inicio/` redireciona para o primeiro item do menu liberado ao usuário (`ui/navigation.py`). Sem nenhum item liberado, mostra o aviso de acesso restrito.
@@ -64,13 +67,16 @@ Os relacionamentos e as tabelas estão nos [diagramas](../diagramas/README.md) (
 
 | Grupo | Models | App |
 |---|---|---|
-| Contas | `User`, `Role`, `Permission`, `UserRole`, `RolePermission` | `accounts` |
+| Campi | `Tenant` | `tenancy` |
+| Contas | `User`, `Membership`, `Role`, `Permission`, `RolePermission` | `accounts` |
 | Ensalamento | `Semester`, `TimeSlot`, `Space`, `SpaceName`, `Teacher`, `Course`, `ClassGroup`, `Subject`, `Allocation`, `AllocationException`, `ClassOffering`, `TeachingAssignment`, `SpaceDecision` | `schedule` |
 | Agenda | `BookingRequest`, `Booking` | `bookings` |
 | Importação | `Import`, `ImportRow` | `imports` |
 | Suporte | `AuditLog` (`audit`), `OutboxEntry` (`outbox`), `Notice` e `Notification` (`notices`), `SystemSetting` (`system_settings`) | |
 
 Pontos que orientam a leitura do modelo:
+
+- Todo dado de campus guarda o campus (`tenant`), até nos filhos de outros registros, e o banco recusa uma referência entre campi diferentes. São globais só `User`, `Permission`, `Tenant` e, com campus opcional, `AuditLog` e `OutboxEntry` (eventos e e-mails da plataforma).
 
 - `Allocation` é a regra semanal (semestre, turma, disciplina, dia, faixa). A ocorrência numa data é calculada, nunca gravada. Ver [ensalamento](../funcionalidades/ensalamento.md).
 - `Teacher` não tem chave estrangeira para `User`. A correspondência é `Teacher.name` igual a `User.username`, sem diferenciar a caixa.
@@ -79,12 +85,13 @@ Pontos que orientam a leitura do modelo:
 
 ## Limites da aplicação
 
-- Um único campus. As configurações (`SystemSetting`) são globais.
+- Os campi dividem um banco só; não há banco nem esquema por campus. As configurações gerais (`SystemSetting`) são de cada campus, e o servidor de e-mail é um só para a plataforma.
+- Cada campus é um subdomínio do domínio da plataforma; domínio próprio por campus não existe.
 - Aulas e agendamentos só de segunda a sexta (`Weekday` não tem sábado nem domingo). O agendamento é avulso, numa data, sem recorrência.
 - A planilha institucional é a fonte do ensalamento. Não há integração em tempo real com sistemas externos (princípio P10).
 - A importação do ensalamento não detecta conflito de espaço nem de docente. O choque aparece só na Grade e no painel.
 - Interface só em português, com textos e visual verificados por testes do app `ui`.
-- O repositório tem só o ambiente de desenvolvimento. Ver [deploy](../operacao/deploy.md).
+- O sistema ainda não foi implantado. O repositório tem o ambiente de desenvolvimento e o ensaio local de produção; a implantação na Railway está descrita e depende do domínio. Ver [deploy](../operacao/deploy.md).
 
 ## Princípios do TCC
 

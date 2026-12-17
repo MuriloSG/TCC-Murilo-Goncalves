@@ -62,19 +62,20 @@ Conferido em 19/10/2026: a imagem constrói, o `check --deploy` passa só com es
 ## Passos depois de subir uma instância
 
 ```bash
-python manage.py migrate              # cria o catálogo de permissões e os perfis iniciais
-python manage.py create_superadmin    # primeiro acesso, sem perfil
+python manage.py migrate              # cria o catálogo de permissões, o Campus Salinas e os perfis iniciais dele
+python manage.py create_superadmin    # administrador da plataforma, sem vínculo com campus
 ```
 
-1. Entrar com o superadmin em `/contas/login/`.
-2. Cadastrar o servidor SMTP em **Configurações > E-mail**, com `DJANGO_EMAIL_BACKEND` em SMTP.
-3. Conferir `DJANGO_SITE_URL`, que monta os links dos e-mails.
-4. Importar o ensalamento do semestre com o período definido.
+1. Entrar com o superadmin no painel da plataforma (`https://admin.<domínio>/`).
+2. Cadastrar o servidor SMTP em **E-mail**, com `DJANGO_EMAIL_BACKEND` em SMTP.
+3. Em **Campi**, nomear o administrador de Salinas e cadastrar os outros campi, cada um com o seu administrador, que recebe o link para definir a senha.
+4. Conferir `DJANGO_SITE_URL`, que dá o esquema dos links dos e-mails.
+5. Em cada campus, o administrador importa os usuários e o ensalamento do semestre com o período definido.
 
 ## Atualizações
 
 - Reconstruir a imagem, rodar `migrate` e reiniciar os três processos: os workers não recarregam o código.
-- Depois de um módulo novo com permissões novas, o superadmin as concede aos perfis pela tela de perfis.
+- Depois de um módulo novo com permissões novas, o administrador de cada campus as concede aos perfis do campus pela tela de perfis.
 
 ## Requisitos que dependem da hospedagem
 

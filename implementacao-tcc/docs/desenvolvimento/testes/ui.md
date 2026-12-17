@@ -66,6 +66,13 @@ Layout, navegação, componentes e as varreduras de texto e de classes que valem
 
 `GlobalLoadingTests`: o carregamento global existe uma vez, oculto, nas páginas autenticadas, no login e no calendário público.
 
+### `test_password.py`
+
+| Classe | O que garante |
+|---|---|
+| `PasswordToggleTests` | Todo campo de senha ganha o botão de mostrar a senha, oculto até o script ligá-lo |
+| `PublicLoginLinkTests` | As telas públicas têm, ao lado do botão de tema, o ícone que leva ao login |
+
 ### `test_formats.py`
 
 `BrazilianFormatsTests`: datas, horas e números no formato brasileiro.

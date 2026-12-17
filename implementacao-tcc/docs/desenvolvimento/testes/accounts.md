@@ -1,6 +1,6 @@
 # Testes do app `accounts`
 
-Autenticação, usuários, perfis, permissões, superadmin, comandos de gerenciamento e importação de usuários. Comportamento descrito em [autenticação, usuários e perfis](../../funcionalidades/autenticacao-e-usuarios.md) e em [permissões](../../regras/permissoes.md). Regras para escrever testes em [testes](../testes.md#regras-para-escrever-testes).
+Autenticação, usuários, vínculos com os campi, perfis, permissões, superadmin, comandos de gerenciamento e importação de usuários. Comportamento descrito em [autenticação, usuários e perfis](../../funcionalidades/autenticacao-e-usuarios.md) e em [permissões](../../regras/permissoes.md). Regras para escrever testes em [testes](../testes.md#regras-para-escrever-testes).
 
 ## Auxiliares
 
@@ -79,7 +79,7 @@ Matriz central de proteção das rotas, descrita em [testes transversais](../tes
 | `UsernameTests` | Nome de usuário mantém acentos e abreviações, apara e junta espaços, vazio vira nulo; único sem diferenciar a caixa (acento diferencia), inclusive de inativos, na validação e no banco |
 | `RoleTests` | Código do perfil no formato válido; nome aparado e único sem diferenciar a caixa |
 | `PermissionTests` | Recurso e ação derivados do código; código malformado recusado |
-| `UserRoleTests` | Um perfil por usuário. Perfil com usuário não é excluído: `test_roles.py` |
+| `MembershipTests` | O banco recusa um segundo vínculo com o mesmo campus e o vínculo sem perfil nem administração |
 | `RegisterTests` | `register` cria usuário ativo, com um perfil e senha inutilizável; normaliza e-mail e nome; não aceita superadmin nem senha; recusa dados inválidos e e-mail em uso sem criar nada |
 | `UpdateDetailsTests` | `update_details` altera só nome e e-mail, remove os endereços antigos do allauth, não sobrescreve a situação alterada por outro e recusa dados inválidos mantendo os valores |
 
@@ -89,10 +89,9 @@ Regra de continuidade administrativa: sempre resta alguém ativo com a capacidad
 
 | Classe | O que garante |
 |---|---|
-| `AdministrativeCapabilityTests` | Quem tem a capacidade: superadmin ativo ou perfil com todas as permissões exigidas, inclusive personalizado; reservadas não contam e extras não importam |
-| `DeactivationTests` | O último capaz não é desativado; com outro capaz, pode; desativar mantém os dados e tira as permissões na mesma instância |
-| `ReactivationTests` | Reativar devolve perfil, senha e superadmin, sem checagem |
-| `SuperadminStatusTests` | Conceder e retirar superadmin; retirar do último capaz é recusado, salvo se ele mantém a capacidade pelo perfil |
+| `AdministrativeCapabilityTests` | Quem tem a capacidade no campus: administrador do campus ativo ou perfil com todas as permissões exigidas, inclusive personalizado; reservadas não contam e extras não importam |
+| `DeactivationTests` | O último capaz não é desativado; com outro capaz, pode; desativar mantém os dados e tira as permissões na mesma instância; reativar devolve tudo, sem checagem |
+| `TenantAdminTests` | Conceder a administração do campus; retirá-la do último capaz é recusado; o atributo de superadmin não muda o acesso ao campus |
 | `ChangeRoleTests` | Troca o único perfil e atualiza as permissões da instância; o último capaz pelo perfil não perde o perfil |
 | `ContinuityGuardTests` | A checagem vale para o estado final e desfaz a alteração |
 | `ConcurrentDeactivationTests` | Desativações simultâneas mantêm um usuário capaz (`TransactionTestCase`) |
@@ -107,6 +106,10 @@ Regra de continuidade administrativa: sempre resta alguém ativo com a capacidad
 | `SetPermissionsTests` | Concede e retira na mesma chamada, inclusive em perfil inicial; conjunto vazio aceito; vale para todos os usuários do perfil; reservada e fora do catálogo recusadas; retirar permissão da capacidade respeita a continuidade |
 | `DeleteRoleTests` | Exclui perfil sem usuários, inicial ou não; recusa com usuários ativos ou só inativos; libera depois que os usuários trocam de perfil |
 | `ConcurrentPermissionChangeTests` | Retirada de permissão e desativação simultâneas mantêm um usuário capaz |
+
+### `test_campus_memberships.py`
+
+`CampusMembershipTests`: o perfil e a administração são de cada campus; as telas do campus só alcançam as contas com vínculo com ele; o e-mail de conta existente só associa a conta ao campus, sem mudá-la; os dados de conta usada em outro campus só mudam pelo administrador da plataforma.
 
 ### `test_superadmin_protection.py`
 

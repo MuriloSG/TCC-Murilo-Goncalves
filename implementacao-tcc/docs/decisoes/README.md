@@ -22,6 +22,7 @@ Os registros originais, com as alternativas avaliadas, ficaram no histórico do 
 | 14 | [Interface sem dependências externas em tempo de execução](#14-interface-sem-dependências-externas-em-tempo-de-execução) |
 | 15 | [Comandos destrutivos só no banco local comprovado](#15-comandos-destrutivos-só-no-banco-local-comprovado) |
 | 16 | [Central de ajuda em catálogo Python, com capturas feitas num banco próprio](#16-central-de-ajuda-em-catálogo-python-com-capturas-feitas-num-banco-próprio) |
+| 17 | [Vários campi num banco compartilhado, um subdomínio por campus](#17-vários-campi-num-banco-compartilhado-um-subdomínio-por-campus) |
 
 ## 1. Monólito Django com regras de negócio no model
 
@@ -35,9 +36,13 @@ Os registros originais, com as alternativas avaliadas, ficaram no histórico do 
 
 **Motivo registrado.** A autenticação fica visível na tabela de rotas e a autorização num único ponto; uma rota com permissão que esqueça o `login_required` ainda manda o anônimo ao login. A matriz `test_route_protection.py` falha para rota não classificada.
 
+**Revisão em 16/12/2026 (multi-campus).** Antes do `PermissionMiddleware` entraram o `TenantMiddleware`, que define o campus pelo host, e o `ActiveTenantMiddleware`, que exige o vínculo e o campus ativo. A permissão continua declarada na view e conferida num só ponto, agora no campus corrente (decisão 17).
+
 ## 3. RBAC próprio, um perfil por usuário, superadmin como atributo
 
 **Decisão.** `User`, `Role` e `Permission` próprios, com tabelas intermediárias explícitas. Exatamente um perfil por usuário (restrição no banco), mas modelado como N:N para liberar vários perfis com uma migration. Superadmin é `User.is_superadmin`, controlado por comando, e não precisa de perfil. As permissões `PERFIL.*` e `CONFIGURACAO.EDITAR` são reservadas ao superadmin. Regra de continuidade administrativa. Sem `django.contrib.admin`.
+
+**Revisão em 16/12/2026 (multi-campus).** O perfil passou a ser do campus e a ficar no vínculo da conta com o campus (`Membership`), que substituiu a tabela `UserRole`: uma conta tem um perfil por campus. As permissões reservadas passaram ao administrador do campus (marca do vínculo). O superadmin virou o administrador da plataforma: usa o painel `admin.<domínio>` e não tem poder implícito nos campi. A continuidade administrativa vale por campus. Motivo: o administrador de um campus não pode alcançar outro, e o da plataforma só entra num campus pelos vínculos, para que todo acesso a dados de campus passe pela mesma regra ([ADR-06 e ADR-08](../multi-tenancy/decisoes-arquiteturais.md)).
 
 **Motivo registrado.** O admin do Django autoriza por `is_staff`, `is_superuser` e `auth.Permission`, o que criaria um segundo sistema de autorização e contornaria as operações que garantem as invariantes.
 
@@ -111,6 +116,8 @@ Os registros originais, com as alternativas avaliadas, ficaram no histórico do 
 
 **Motivo registrado.** Uma única fonte para as credenciais, alterável sem reiniciar containers (lida a cada lote). Configuração global porque o sistema atende um campus.
 
+**Revisão em 16/12/2026 (multi-campus).** O servidor SMTP continua um só e passou ao painel da plataforma, pelo superadmin; as configurações gerais passaram a ser de cada campus, que define também o nome do remetente. Motivo: as credenciais decidem para onde vão os links de senha de todos os campi ([ADR-11](../multi-tenancy/decisoes-arquiteturais.md#adr-11-smtp-da-plataforma-regras-gerais-por-campus)).
+
 ## 14. Interface sem dependências externas em tempo de execução
 
 **Decisão.** Templates do Django com Tailwind CSS compilado num container próprio; htmx, ícones Lucide e fonte Open Sans copiados para o projeto. Tokens fechados e regras de texto verificadas por testes.
@@ -134,3 +141,9 @@ Os registros originais, com as alternativas avaliadas, ficaram no histórico do 
 **Motivo registrado.** O conteúdo muda junto com a interface, então fica no código e passa pelas varreduras de texto. Um painel administrativo ou um model só serviriam a quem já edita o código. A filtragem pelas permissões, e não pelo perfil, segue a decisão 3. O banco de desenvolvimento tem dados reais, por isso as capturas foram feitas num projeto Compose separado, com banco vazio e só dados fictícios.
 
 **Revisão em 20/10/2026.** As 184 imagens foram geradas por um roteiro com o Playwright, num estágio próprio do `Dockerfile`. Depois da geração, o roteiro, o comando `capture_tutorials`, o `compose.tutorials.yaml`, o estágio e os alvos do `Makefile` foram retirados por decisão do autor. Novas imagens são feitas à mão, no padrão descrito na documentação da central.
+
+## 17. Vários campi num banco compartilhado, um subdomínio por campus
+
+**Decisão.** Uma instalação atende vários campi do IFNMG no mesmo banco e no mesmo esquema. Todo dado de campus guarda o campus (`TenantAwareModel`), inclusive os filhos, e o manager padrão filtra pelo campus corrente, definido pelo host em `ContextVar`; sem campus definido, a consulta falha em vez de devolver tudo. O acesso a todos os campi só existe em `platform_scope(motivo)`. No banco, cada FK entre tabelas de campus também compara o campus (FKs compostas). Cada campus é um subdomínio (`salinas.<domínio>`), com a sessão compartilhada entre eles e o painel da plataforma em `admin.<domínio>`. Detalhes no [conjunto de documentos do multi-campus](../multi-tenancy/README.md).
+
+**Motivo registrado.** Outros campi pediram o sistema. Banco por campus multiplicaria migrations, backups e workers, e esquema por campus exigiria biblioteca e troca de `search_path` em cada conexão; o volume de dados de um campus é pequeno ([ADR-01](../multi-tenancy/decisoes-arquiteturais.md#adr-01-banco-e-esquema-compartilhados-com-tenant_id)). O filtro no manager cobre o ORM, mas não SQL cru nem `JOIN`s, por isso as FKs compostas e os testes de rota e de código ([ADR-03 e ADR-04](../multi-tenancy/decisoes-arquiteturais.md)). O Row-Level Security do PostgreSQL foi medido sem custo perceptível e adiado pelos pontos operacionais (transação em toda leitura, conexões persistentes, papel próprio para os workers). Signals foram descartados como mecanismo de isolamento, porque não disparam em `bulk_create` e `update()` ([ADR-07](../multi-tenancy/decisoes-arquiteturais.md#adr-07-sem-signals-novos)).

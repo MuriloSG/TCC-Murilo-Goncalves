@@ -32,7 +32,7 @@ O ensalamento não é alterado pela Agenda. São três conceitos em tabelas sepa
 - Mesma Grade do ensalamento (semana ou mês), com as aulas e os agendamentos aprovados. Lista só espaços ativos.
 - Filtro "Minha agenda": mostra só os agendamentos que o usuário solicitou e as aulas em que é docente; as demais ocupações aparecem como faixa ocupada, sem detalhes.
 - No fim de semana, abre na semana seguinte.
-- Clicar numa faixa abre "Solicitar agendamento" com espaço, data e horário preenchidos. Abre direto "Criar solicitação para outro usuário" para o superadmin e para quem tem `AGENDA.CRIAR` sem `AGENDA.SOLICITAR` (`bookings.views.creates_directly`).
+- Clicar numa faixa abre "Solicitar agendamento" com espaço, data e horário preenchidos. Abre direto "Criar solicitação para outro usuário" para o administrador do campus e para quem tem `AGENDA.CRIAR` sem `AGENDA.SOLICITAR` (`bookings.views.creates_directly`).
 - Quem solicitou aparece no card só para quem tem `AGENDA.ANALISAR`.
 
 ## Fluxo

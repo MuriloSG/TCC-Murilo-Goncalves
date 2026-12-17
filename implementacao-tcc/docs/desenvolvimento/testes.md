@@ -31,10 +31,12 @@ O que cada módulo e cada classe de teste garante, um documento por app:
 | [`bookings`](testes/bookings.md) | Solicitação, conflitos, máquina de estados, turma, criação para outro, notificações e telas da Agenda |
 | [`imports`](testes/imports.md) | Leitura de CSV e XLSX, prévia, confirmação, pendências e worker do motor de importação |
 | [`notices`](testes/notices.md) | Entrega, destinatários, eventos, tempo real, sino e publicação manual |
+| [`platform_admin`](testes/platform-admin.md) | Acesso ao painel da plataforma, login recente, cadastro e gestão de campi e contas |
 | [`outbox`](testes/outbox.md) | Fila de e-mails, worker, tentativas e configuração SMTP |
 | [`panel` e `reports`](testes/panel-e-reports.md) | Painel administrativo, mapa de calor e relatório de solicitações |
 | [`schedule`](testes/schedule.md) | Entidades do ensalamento, recorrências, cancelamentos, importação da planilha, espaços, cadastros acadêmicos, calendário público e cache |
-| [`system_settings`](testes/system-settings.md) | Configuração SMTP cifrada e checagens de deploy |
+| [`system_settings`](testes/system-settings.md) | Configuração SMTP cifrada, configurações gerais por campus e checagens de deploy |
+| [`tenancy`](testes/tenancy.md) | Filtro e gravações por campus, middlewares, troca de campus, domínio base, administração do campus, cache, filas e tempo real por campus, rotas, banco e código contra o acesso a outro campus |
 | [`tutorials`](testes/tutorials.md) | Catálogo e imagens da central de ajuda e visibilidade por permissão |
 | [`ui`](testes/ui.md) | Varreduras de texto, classes e contraste, layout, navegação e componentes |
 
@@ -62,7 +64,7 @@ Resumo da seção 7 das [convenções](convencoes.md#7-testes):
 - `TransactionTestCase` com `serialized_rollback = True` quando o comportamento depende de `on_commit` ou de concorrência. Toda classe `TransactionTestCase` declara esse atributo.
 - Testes que executam `clear_data`, `delete_users` ou `set_passwords` declaram `@override_settings(ENVIRONMENT='local')`; o container de testes não tem a variável e recusa os comandos.
 - `cache.clear()` no `setUp` de testes que passam pelos limites de tentativas do allauth.
-- Testes de permissão com usuários que não são superadmin.
+- Testes de permissão com usuários que não são superadmin. Dentro do campus de Salinas, que o runner abre, `create_superadmin` também torna a conta administradora do campus; por isso, nos catálogos, "superadmin" nos testes de campus é a conta que administra o campus.
 - Datas: testes que dependem do dia fixam o relógio com `mock.patch` em `django.utils.timezone` (ver `schedule/tests/test_recurrence_*.py`).
 
 ## Conferência visual

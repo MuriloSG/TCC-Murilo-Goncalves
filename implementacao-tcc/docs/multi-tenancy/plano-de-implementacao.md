@@ -244,6 +244,11 @@ Caminho crítico: F0 → F1 → F2 → F3 → F4 → F5 → F8 → F9 → F11 �
 
 ## F13. Contração e documentação
 
+- **Situação:** **concluída em 17/12/2026**, antes da F12, porque não há código de transição a esperar: a tabela `UserRole` já tinha saído na migration `accounts.0006`, junto com a criação do vínculo, e não sobrou outro resto da transição no código.
+  - documentação do projeto atualizada para o multi-campus: arquitetura (caminho da requisição, apps `tenancy` e `platform_admin`, campus fora da requisição), estrutura do projeto, visão geral do sistema, permissões, regras de negócio, usuários, operação (o passo a passo antigo da Railway, com um campus só no domínio gerado, foi substituído pelo [da implantação](../operacao/railway.md)) e decisões do projeto (revisões das decisões 2, 3 e 13 e a decisão 17);
+  - catálogo de testes com os apps `tenancy` e `platform_admin`, conferido contra o código nos dois sentidos;
+  - DER regenerado; o arquivo de restrições passou a listar as 42 chaves compostas por campus, que ficam fora dos models;
+  - links e âncoras de toda a documentação conferidos.
 - **Objetivo:** remover o que ficou para trás e atualizar a documentação do projeto.
 - **Alterações:** migration 7 (remove `UserRole`); atualizar `docs/arquitetura`, `docs/regras/permissoes.md`, `docs/operacao/*`, `docs/decisoes/README.md` (novas decisões), DER (`make er-diagram`).
 - **Dependências:** F12 estável (duas semanas sem rollback).

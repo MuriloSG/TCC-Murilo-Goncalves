@@ -19,7 +19,10 @@ Configuração do servidor SMTP no banco e checagens de deploy. Comportamento de
 
 ### `test_views.py`
 
-`SmtpViewTests`: cadastro pelo formulário, senha em branco mantida na edição e limpeza pela confirmação; senha em branco para servidor novo e dados inválidos recusados no campo; a senha nunca chega à tela. A restrição ao superadmin fica na matriz de rotas.
+| Classe | O que garante |
+|---|---|
+| `GeneralSettingsViewTests` | As configurações gerais do campus pela tela |
+| `PlatformSmtpViewTests` | O servidor de e-mail é da plataforma, configurado só pelo superadmin no painel: cadastro, edição e limpeza pelas telas; recusas no campo; a senha nunca chega à tela |
 
 ### `test_checks.py`
 

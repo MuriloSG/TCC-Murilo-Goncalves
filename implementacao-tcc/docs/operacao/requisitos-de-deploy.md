@@ -35,9 +35,9 @@ O sistema envia dois e-mails: o link para definir a senha de um usuário novo e 
 | 1 | Conta num servidor SMTP (e-mail institucional, Gmail, Brevo, Amazon SES etc.) | Externo |
 | 2 | Saída liberada para a porta do servidor (587 com STARTTLS ou 465 com SSL) | Hospedagem |
 | 3 | `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` | Variável de ambiente. O padrão é o console, que só escreve nos logs |
-| 4 | `DJANGO_SITE_URL` com o endereço público | Variável de ambiente. Sem ela, os links apontam para `localhost` |
+| 4 | `DJANGO_SITE_URL` em HTTPS no domínio da plataforma | Variável de ambiente. Dá o esquema e a porta dos links; o endereço é o do campus do envio |
 | 5 | `DJANGO_CREDENTIALS_KEY` estável | Variável de ambiente. Cifra a senha SMTP; trocá-la exige informar a senha de novo |
-| 6 | Servidor, porta, segurança, usuário, senha e remetente cadastrados | Interface, **Configurações > E-mail**, com `CONFIGURACAO.EDITAR` |
+| 6 | Servidor, porta, segurança, usuário, senha e remetente cadastrados | Painel da plataforma, **E-mail** (`admin.<domínio>/configuracoes/email/`), pelo superadmin. Cada campus define só o nome do remetente |
 | 7 | Processo `worker` rodando | Hospedagem. Os e-mails ficam na fila até ele enviar |
 
 Sem o item 6, nenhum e-mail sai, nem para o console: os envios ficam `A_ENVIAR` sem gastar tentativas e saem quando o servidor for cadastrado.
@@ -68,7 +68,7 @@ Conferido em 22/10/2026 na [documentação do Railway](https://docs.railway.com)
 | `btree_gist` | Sim | Incluída na imagem; o usuário do template é superusuário |
 | Redis com senha | Sim | Template oficial; expõe `REDIS_URL` com a senha |
 | Rede privada | Sim | Bancos são privados por padrão; acesso pelos nomes `*.railway.internal` |
-| HTTPS e proxy | Sim | Domínio `*.up.railway.app` com TLS, ou domínio próprio |
+| HTTPS e proxy | Sim | Domínio próprio com coringa (`*.<domínio>`), exigido pelos subdomínios dos campi, com certificado emitido pela Railway |
 | Variáveis e segredos | Sim | Com referência entre serviços (`${{Postgres.PGHOST}}`) |
 | `migrate` a cada deploy | Sim | Pre-deploy command, executado entre o build e o deploy, com as variáveis e a rede privada |
 | Shell interativo | Sim | `railway ssh` |
@@ -81,117 +81,4 @@ Plano para homologação com e-mails: **Pro**. No Hobby, todo o resto funciona e
 
 ### Passo a passo
 
-#### 1. Preparar
-
-1. Ter o repositório no GitHub e uma conta no Railway ligada ao GitHub.
-2. Gerar dois segredos, um para `DJANGO_SECRET_KEY` e outro para `DJANGO_CREDENTIALS_KEY`:
-
-   ```bash
-   python -c "import secrets; print(secrets.token_urlsafe(50))"
-   ```
-
-   Guarde o segundo: trocá-lo depois invalida a senha SMTP gravada.
-
-#### 2. Criar o projeto e o serviço `web`
-
-1. **New Project > Deploy from GitHub repo** e escolha o repositório. O serviço criado será o `web`; renomeie-o em **Settings**.
-2. Em **Settings > Source > Root Directory**, informe `/implementacao-tcc`.
-3. Ainda em **Settings**, deixe o start command vazio: vale o `CMD` da imagem (Daphne na porta 8000).
-4. Em **Settings > Networking > Public Networking**, clique em **Generate Domain** e informe a porta **8000**. Anote o domínio gerado (`<app>.up.railway.app`).
-
-O primeiro build falha por falta de variáveis; isso se resolve no passo 4.
-
-#### 3. Adicionar o banco e o Redis
-
-1. No canvas do projeto, **+ New > Database > PostgreSQL**. O nome do serviço deve ser `Postgres`.
-2. **+ New > Database > Redis**. O nome do serviço deve ser `Redis`.
-
-Os nomes importam: são eles que aparecem nas referências `${{Postgres...}}` e `${{Redis...}}`.
-
-#### 4. Variáveis do `web`
-
-Em **Variables > Raw Editor** do `web`, cole e troque `<app>` e os segredos:
-
-```
-POSTGRES_HOST=${{Postgres.PGHOST}}
-POSTGRES_PORT=${{Postgres.PGPORT}}
-POSTGRES_DB=${{Postgres.PGDATABASE}}
-POSTGRES_USER=${{Postgres.PGUSER}}
-POSTGRES_PASSWORD=${{Postgres.PGPASSWORD}}
-DJANGO_REDIS_URL=${{Redis.REDIS_URL}}
-DJANGO_SECRET_KEY=<segredo 1>
-DJANGO_CREDENTIALS_KEY=<segredo 2>
-DJANGO_DEBUG=
-DJANGO_ALLOWED_HOSTS=<app>.up.railway.app
-DJANGO_CSRF_TRUSTED_ORIGINS=https://<app>.up.railway.app
-DJANGO_SITE_URL=https://<app>.up.railway.app
-DJANGO_TRUSTED_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO
-DJANGO_TRUSTED_PROXY_COUNT=1
-DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-DJANGO_LOG_LEVEL=INFO
-DJANGO_CACHE_KEY_PREFIX=ifagenda
-```
-
-- No plano Hobby, use `DJANGO_EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend`.
-- Não defina `DJANGO_ENVIRONMENT` nem `DJANGO_LOCAL_DATABASE`: liberam comandos destrutivos.
-- O projeto lê o banco por variáveis separadas, e não por `DATABASE_URL`.
-
-#### 5. Migrations a cada deploy
-
-No `web`, em **Settings > Deploy**, defina o **Pre-deploy Command**:
-
-```
-python manage.py migrate
-```
-
-Só no `web`: os workers não rodam o `migrate`, para não haver duas migrações ao mesmo tempo. Se o comando falhar, o deploy não acontece e a versão anterior continua no ar.
-
-#### 6. Serviços `worker` e `import_worker`
-
-Para cada um:
-
-1. **+ New > GitHub Repo**, o mesmo repositório. Renomeie para `worker` ou `import_worker`.
-2. **Settings > Source > Root Directory**: `/implementacao-tcc`.
-3. **Settings > Deploy > Custom Start Command**:
-   - `worker`: `python manage.py process_outbox`
-   - `import_worker`: `python manage.py process_imports`
-4. **Settings > Deploy > Restart Policy**: **Always**.
-5. Sem domínio público.
-6. **Variables > Raw Editor**: as mesmas variáveis do passo 4.
-
-#### 7. Primeiro deploy
-
-1. Clique em **Deploy** nos serviços com alterações pendentes.
-2. Nos logs do `web`, confira o `migrate` do pre-deploy e a linha do Daphne escutando em `0.0.0.0:8000`.
-3. Nos logs dos workers, confira a mensagem de worker iniciado (loggers `outbox` e `imports`).
-
-#### 8. Conferência e primeiro acesso
-
-Com o [Railway CLI](https://docs.railway.com/guides/cli) instalado e logado:
-
-```bash
-railway link                                   # escolha o projeto e o serviço web
-railway ssh
-python manage.py check --deploy                # só os avisos security.W004 e W008 são esperados
-python manage.py create_superadmin             # pede e-mail, nome e senha
-```
-
-Depois, em `https://<app>.up.railway.app/contas/login/`, entre com o superadmin.
-
-#### 9. E-mail
-
-1. Em **Configurações > E-mail**, cadastre o servidor SMTP ([escolha do servidor](#escolha-do-servidor-smtp)).
-2. Use "Esqueci minha senha" com um usuário existente.
-3. Confira nos logs do `worker` se o envio saiu ou qual falha ocorreu.
-
-#### 10. Backup
-
-No serviço `Postgres`, aba **Backups**, ative o agendamento diário. Backups só podem ser restaurados no mesmo projeto e ambiente, e apagar o volume apaga os backups.
-
-#### 11. Ensalamento
-
-Importe o ensalamento do semestre, com o período definido, como nos [passos depois de subir uma instância](deploy.md#passos-depois-de-subir-uma-instância).
-
-### Atualizações
-
-Um push no branch configurado reconstrói os três serviços. O `web` roda o `migrate` antes de subir; os workers sobem com o código novo, porque cada deploy recria o container. Para não reconstruir tudo a cada mudança só em `docs/`, configure em **Settings > Source > Watch Paths** de cada serviço `/implementacao-tcc/**` e `!/implementacao-tcc/docs/**`.
+Os passos, as variáveis, o DNS do domínio coringa, as conferências, o backup e as atualizações estão em [implantação na Railway](railway.md). O domínio gerado pela Railway (`<app>.up.railway.app`) não serve: os campi são subdomínios, e a Railway só aceita o coringa em domínio próprio.

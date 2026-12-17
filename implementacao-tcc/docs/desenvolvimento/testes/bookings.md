@@ -24,6 +24,7 @@ Solicitação, conflitos e máquina de estados, no model.
 | `CancelTests` | Solicitante e analista cancelam e liberam o horário até o prazo das configurações gerais antes do início, contando a alternativa aceita; outro usuário e solicitações não aprovadas recusados |
 | `ConcurrentApprovalTests` | Aprovações simultâneas criam um só agendamento |
 | `SpaceDeletionTests` | Espaço com solicitação não é excluído |
+| `WithdrawTests` | O solicitante retira a própria solicitação em aberto; as recusas da retirada |
 
 ### `test_academic_request.py`
 
@@ -80,6 +81,7 @@ Solicitação criada em nome de outro usuário, com `AGENDA.CRIAR`.
 | `MyRequestsTests` | "Minhas solicitações" só com as próprias, cada estado identificado; detalhe com original, alternativa e motivo; solicitação de outro dá 404 |
 | `AnswerTests` | Aceitar e recusar alternativa; resposta de outro usuário recusada |
 | `CancelTests` | Cancelar a própria; de outro recusado. O prazo fica no model |
+| `WithdrawTests` | Só o solicitante retira uma solicitação em aberto |
 
 ### `test_review_views.py`
 

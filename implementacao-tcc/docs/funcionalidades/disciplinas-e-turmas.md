@@ -26,7 +26,7 @@ Cursos não têm escopo de docente: quem tem a permissão vê todos. Toda altera
 
 As listas e os detalhes mostram só o escopo do usuário (`visible_to`):
 
-- Quem tem `DISCIPLINA.ACESSAR_TODAS` vê todas as disciplinas; quem tem `TURMA.ACESSAR_TODAS`, todas as turmas. O superadmin ativo vê todos os registros.
+- Quem tem `DISCIPLINA.ACESSAR_TODAS` vê todas as disciplinas; quem tem `TURMA.ACESSAR_TODAS`, todas as turmas. O administrador do campus vê todos os registros do campus.
 - Demais usuários: as disciplinas e turmas das ofertas em que o docente correspondente ao usuário tem vínculo, atual ou histórico. Sem docente correspondente, o escopo é vazio, qualquer que seja o perfil.
 - Registro fora do escopo responde 404.
 - As permissões de alcance não abrem a rota: continuam valendo `DISCIPLINA.*` e `TURMA.*`. Foram criadas sem concessão a nenhum perfil.

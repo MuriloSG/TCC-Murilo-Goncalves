@@ -23,6 +23,13 @@ Ensalamento, espaços, cursos, disciplinas e turmas, importação da planilha e 
 | `SemesterPeriodTests` | Período definido sem auditoria própria; o mesmo não é mudança; recusas não alteram; `contains` só no período; `check_period` exige as datas sem período, aceita em branco com período e recusa uma só data ou período inválido |
 | `CourseTests` | Cadastro normalizado e auditado; recusa nome repetido ou vazio e etapa desconhecida; curso em uso não é editado e com turma não é excluído |
 
+### `test_semesters.py`
+
+| Classe | O que garante |
+|---|---|
+| `SemesterModelTests` | Cadastro com as faixas, cópia das faixas e exclusão; com aulas, o código, o período, as faixas e a exclusão ficam protegidos |
+| `SemesterScreenTests` | A página do semestre novo e a grade de faixas; edição, exclusão e permissões |
+
 ### `test_class_offering.py`
 
 | Classe | O que garante |

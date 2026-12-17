@@ -6,6 +6,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
+from tenancy.composite_keys import expected_constraints
+
 DEFAULT_OUTPUT = 'docs/diagramas'
 
 PROJECT_APPS = ['accounts', 'schedule', 'bookings', 'imports', 'notices', 'audit', 'outbox', 'system_settings']
@@ -177,6 +179,14 @@ Constraints e índices que o diagrama não representa, com o SQL que o Django ex
 | Tabela | Nome | SQL |
 |---|---|---|"""
 
+
+COMPOSITE_HEADER = """
+## Chaves compostas por campus
+
+Criadas pela migration `tenancy.0004` (operação `TenantCompositeForeignKeys`), fora dos models: cada FK entre tabelas de campus também compara o `tenant_id`, para que nem SQL cru grave uma referência a outro campus. As FKs são verificadas no fim da transação, como as do Django.
+
+| Tabela | Nome | SQL |
+|---|---|---|"""
 
 # Posição fixa no Graphviz: "x,y!" em polegadas. O "!" fica numa constante para não ser lido como texto de interface.
 PIN = '!'
@@ -788,6 +798,12 @@ def render_restrictions(models):
             for item in [*model._meta.constraints, *model._meta.indexes]:
                 sql = ' '.join(str(item.create_sql(model, editor)).split()).replace('|', '\\|')
                 lines.append(f'| `{model._meta.db_table}` | `{item.name}` | `{sql}` |')
+    lines.append(COMPOSITE_HEADER)
+    tables = {model._meta.db_table for model in models}
+    for name, sql in expected_constraints(apps):
+        table = sql.split('"')[1]
+        if table in tables:
+            lines.append(f'| `{table}` | `{name}` | `{sql}` |')
     return '\n'.join(lines) + '\n'
 
 

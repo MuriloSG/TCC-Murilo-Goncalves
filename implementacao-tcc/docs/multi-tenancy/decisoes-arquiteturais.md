@@ -1,6 +1,6 @@
 # Decisões arquiteturais (ADRs)
 
-Formato: contexto, alternativas, decisão, consequências. Situação de todas: **proposta**, até aprovação. A numeração é própria deste conjunto (ADR-01…). As decisões existentes do projeto ficam em [`../decisoes/README.md`](../decisoes/README.md) e são citadas como "ADR n do projeto".
+Formato: contexto, alternativas, decisão, consequências. Situação de todas: **aceitas e implementadas** nas fases F1 a F11 (dezembro de 2026); a ADR-14 depende do domínio para ser executada. A numeração é própria deste conjunto (ADR-01…). As decisões existentes do projeto ficam em [`../decisoes/README.md`](../decisoes/README.md) e são citadas como "ADR n do projeto".
 
 | # | Decisão |
 |---|---|

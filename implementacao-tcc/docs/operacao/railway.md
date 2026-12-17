@@ -21,7 +21,13 @@ Um projeto com cinco serviços, todos na mesma rede privada:
 | PostgreSQL | modelo da Railway, versão 15 ou superior | — | nenhum |
 | Redis | modelo da Railway | — | nenhum |
 
-No `web`, o comando de pré-implantação é `python manage.py migrate`. Os workers não têm healthcheck HTTP e reiniciam sempre.
+Como fazer na Railway:
+
+1. **New Project > Deploy from GitHub repo**, com este repositório; o serviço criado é o `web`. Em **Settings > Source > Root Directory**, `/implementacao-tcc`; o start command fica vazio (vale o `CMD` da imagem).
+2. **+ New > Database > PostgreSQL** e **+ New > Database > Redis**, com os nomes `Postgres` e `Redis`, que aparecem nas referências `${{Postgres.PGHOST}}` e `${{Redis.REDIS_URL}}` das variáveis.
+3. `worker` e `import_worker`: **+ New > GitHub Repo**, o mesmo repositório e o mesmo Root Directory, com o **Custom Start Command** da tabela, **Restart Policy** em **Always** e sem domínio público.
+4. No `web`, **Settings > Deploy > Pre-deploy Command**: `python manage.py migrate`. Só no `web`, para não haver duas migrações ao mesmo tempo; se ele falhar, a versão anterior continua no ar.
+5. Em **Settings > Source > Watch Paths** de cada serviço, `/implementacao-tcc/**` e `!/implementacao-tcc/docs/**`, para uma mudança só na documentação não reconstruir nada.
 
 ## 3. Variáveis
 
@@ -40,6 +46,8 @@ Iguais nos três serviços da aplicação (use uma variável compartilhada do pr
 | `DJANGO_TRUSTED_PROXY_SSL_HEADER` | `HTTP_X_FORWARDED_PROTO` |
 | `DJANGO_TRUSTED_CLIENT_IP_HEADER` | `X-Real-IP` |
 | `DJANGO_EMAIL_BACKEND` | `django.core.mail.backends.smtp.EmailBackend` |
+
+Cole as variáveis em **Variables > Raw Editor** de cada serviço. Também valem `DJANGO_LOG_LEVEL=INFO` e `DJANGO_CACHE_KEY_PREFIX=ifagenda`. O projeto lê o banco pelas variáveis separadas, e não por `DATABASE_URL`.
 
 Ficam sem valor: `DJANGO_DEBUG`, `DJANGO_DEFAULT_TENANT`, `DJANGO_ENVIRONMENT`, `DJANGO_LOCAL_DATABASE` e `DJANGO_USE_X_FORWARDED_HOST` (este, até a conferência do passo 6). HSTS só no passo 7.
 
@@ -70,7 +78,7 @@ Com a Cloudflare, SSL/TLS no modo **Full** (não *Full (Strict)*). Não criar re
 
 1. **Certificado:** `https://<domínio>/`, `https://admin.<domínio>/` e `https://salinas.<domínio>/` abrem sem aviso no navegador.
 2. **Host:** `https://salinas.<domínio>/` mostra os horários de Salinas. Se der 400 (*Bad Request*), a Railway entregou o nome interno no `Host`: ligar `DJANGO_USE_X_FORWARDED_HOST=1` e repetir. Esse é o único ponto que a documentação da Railway não esclarece; o comportamento do código nos dois casos está testado em `tenancy/tests/test_middleware.py`.
-3. **Primeiro acesso:** `python manage.py create_superadmin` pelo terminal do serviço `web`, entrar em `https://admin.<domínio>/`, cadastrar o SMTP e o Campus Salinas (ou rodar a [migração de Salinas](../multi-tenancy/migracao-campus-salinas.md)).
+3. **Primeiro acesso:** `python manage.py create_superadmin` pelo terminal do serviço `web` (`railway link` e `railway ssh`, com o [Railway CLI](https://docs.railway.com/guides/cli)), entrar em `https://admin.<domínio>/`, cadastrar o SMTP e o Campus Salinas (ou rodar a [migração de Salinas](../multi-tenancy/migracao-campus-salinas.md)).
 4. **Sessão entre campi:** com dois campi e um usuário vinculado aos dois, entrar em um, trocar para o outro pelo menu e conferir que não pede login de novo.
 5. **Tempo real:** o sino de notificações conecta (o WebSocket passa pelo proxy da Railway sem configuração).
 6. **E-mail:** pedir a redefinição de senha e conferir que o link leva a `https://salinas.<domínio>/…`.
